@@ -10,6 +10,7 @@
  * pauses, ← / → step one frame (Shift for ten). They act only when no control has keyboard
  * focus, so they never steal arrow keys from a slider or a dragged handle.
  */
+
 import type { TReadOnlyProperty } from "scenerystack/axon";
 import { type Color, getPDOMFocusedNode, KeyboardListener, Node, VBox } from "scenerystack/scenery";
 import { ResetAllButton } from "scenerystack/scenery-phet";
@@ -25,6 +26,7 @@ import {
   STAGE_SPACING,
   VIDEO_STAGE_WIDTH,
 } from "../VideoAnalysisConstants.js";
+import { VIDEO_SPACING } from "../VideoAnalysisViewConstants.js";
 import { type CalculationRow, CalculationsAccordionBox } from "./CalculationsAccordionBox.js";
 import { ClipVariantPanel } from "./ClipVariantPanel.js";
 import { DataPanel } from "./DataPanel.js";
@@ -35,6 +37,8 @@ import { VideoStageNode } from "./VideoStageNode.js";
 import { VideoTransportNode } from "./VideoTransportNode.js";
 
 export type VideoAnalysisScreenViewOptions = ScreenViewOptions & {
+  /** Disable when the host already announces point placement per track. */
+  readonly announcePointPlacement?: boolean;
   /** Display name of each tracked object, index-aligned with model.tracks. */
   readonly trackNames: readonly TReadOnlyProperty<string>[];
   /** Rows of the screen's "Check Your Calculation" box. */
@@ -59,11 +63,18 @@ export class VideoAnalysisScreenView extends ScreenView {
   private readonly calculationsBox: CalculationsAccordionBox;
 
   public constructor(model: VideoAnalysisModel, options: VideoAnalysisScreenViewOptions) {
-    const { trackNames, calculationRows, showCalculationsProperty, clipNames, readings, ...screenViewOptions } =
-      options;
+    const {
+      trackNames,
+      calculationRows,
+      showCalculationsProperty,
+      clipNames,
+      readings,
+      announcePointPlacement,
+      ...screenViewOptions
+    } = options;
     super(screenViewOptions);
 
-    const stage = new VideoStageNode(model, TRACK_COLORS);
+    const stage = new VideoStageNode(model, TRACK_COLORS, announcePointPlacement);
     stage.left = LAYOUT_MARGIN;
     stage.top = LAYOUT_MARGIN;
 
@@ -93,7 +104,7 @@ export class VideoAnalysisScreenView extends ScreenView {
     this.calculationsBox = new CalculationsAccordionBox(calculationRows, showCalculationsProperty);
     const controlColumn = new VBox({
       align: "left",
-      spacing: 8,
+      spacing: VIDEO_SPACING.sections,
       children: [
         ...(clipPanel ? [clipPanel] : []),
         ...(markingPanel ? [markingPanel] : []),

@@ -15,8 +15,8 @@ permissions:
 
 jobs:
   publish:
-    # Bootstrap release is published manually before npm trusted publishing is available.
-    if: github.ref_name != 'v0.1.0'
+    # The first two versions were released manually before trusted publishing.
+    if: github.ref_name != 'v0.1.0' && github.ref_name != 'v0.1.1'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1

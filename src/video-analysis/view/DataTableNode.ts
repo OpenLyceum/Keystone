@@ -6,22 +6,23 @@
  * stepping through the video scrolls the table; clicking a row jumps to that frame.
  * Profile tables show numbered x/y samples and page independently of the current video frame.
  */
+
 import { DerivedProperty, Multilink, type TReadOnlyProperty } from "scenerystack/axon";
 import { StringUtils } from "scenerystack/phetcommon";
 import { type Color, Node, Rectangle, Text, VBox } from "scenerystack/scenery";
-import { PhetFont } from "scenerystack/scenery-phet";
 import { TextPushButton } from "scenerystack/sun";
 import { VideoAnalysisStrings } from "../i18n/VideoAnalysisStrings.js";
 import type { PositionSample, VideoAnalysisModel } from "../model/VideoAnalysisModel.js";
 import { FLAT_PANEL_PUSH_BUTTON_OPTIONS, LIGHT_SURFACE_TEXT_FILL } from "../VideoAnalysisButtonOptions.js";
 import VideoAnalysisColors from "../VideoAnalysisColors.js";
 import { TABLE_VISIBLE_ROWS } from "../VideoAnalysisConstants.js";
+import { VIDEO_FONTS, VIDEO_MARGINS, VIDEO_SPACING } from "../VideoAnalysisViewConstants.js";
 import { formatFixed, formatSignedInteger } from "./formatNumber.js";
 
-const FONT = new PhetFont(12);
-const HEADER_FONT = new PhetFont({ size: 12, weight: "bold" });
+const FONT = VIDEO_FONTS.small;
+const HEADER_FONT = VIDEO_FONTS.smallBold;
 const PAGE_BUTTONS_WIDTH = 118;
-const PAGE_BUTTONS_MARGIN = 8;
+const PAGE_BUTTONS_MARGIN = VIDEO_MARGINS.buttonX;
 
 export class DataTableNode extends Node {
   private readonly disposeDataTableNode: () => void;
@@ -144,7 +145,7 @@ export class DataTableNode extends Node {
     const nextPage = createPageButton(strings.nextTablePageStringProperty, TABLE_VISIBLE_ROWS);
     const pageButtons = new VBox({
       children: [previousPage, nextPage],
-      spacing: 4,
+      spacing: VIDEO_SPACING.choices,
       left: viewWidth - PAGE_BUTTONS_WIDTH + PAGE_BUTTONS_MARGIN,
       centerY: viewHeight / 2,
       visible: false,

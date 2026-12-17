@@ -6,12 +6,13 @@
  * and where the frame timer starts and ends, and a readout of the frame number (numbered like
  * the counter burned into the video) and the real time it corresponds to.
  */
+
 import { DerivedProperty, Multilink, type TReadOnlyProperty } from "scenerystack/axon";
 import { Dimension2, roundSymmetric } from "scenerystack/dot";
 import { Shape } from "scenerystack/kite";
 import { StringUtils } from "scenerystack/phetcommon";
 import { type Color, HBox, Node, Path, Rectangle, Text, VBox } from "scenerystack/scenery";
-import { PhetFont, TimeControlNode } from "scenerystack/scenery-phet";
+import { TimeControlNode } from "scenerystack/scenery-phet";
 import { Slider } from "scenerystack/sun";
 import { VideoAnalysisStrings } from "../i18n/VideoAnalysisStrings.js";
 import type { VideoAnalysisModel } from "../model/VideoAnalysisModel.js";
@@ -20,7 +21,7 @@ import {
   TIME_CONTROL_SPEED_RADIO_OPTIONS,
 } from "../VideoAnalysisButtonOptions.js";
 import VideoAnalysisColors from "../VideoAnalysisColors.js";
-import { PANEL_FONT_SIZE } from "../VideoAnalysisConstants.js";
+import { VIDEO_FONTS, VIDEO_SPACING } from "../VideoAnalysisViewConstants.js";
 import { formatFixed, formatSignedInteger } from "./formatNumber.js";
 
 /** Length of the frame slider's track, px. */
@@ -42,8 +43,10 @@ export class VideoTransportNode extends Node {
     super();
 
     const videoStrings = VideoAnalysisStrings.getInstance().getVideo();
-    const a11y = VideoAnalysisStrings.getInstance().getA11yStrings().controls;
-    const font = new PhetFont(PANEL_FONT_SIZE);
+    const a11yStrings = VideoAnalysisStrings.getInstance().getA11yStrings();
+    const a11y = a11yStrings.controls;
+    const responses = a11yStrings.responses;
+    const font = VIDEO_FONTS.panel;
 
     // ── Play / pause / step ─────────────────────────────────────────────────────
     const timeControlNode = new TimeControlNode(model.isPlayingProperty, {
@@ -51,7 +54,7 @@ export class VideoTransportNode extends Node {
       ...TIME_CONTROL_SPEED_RADIO_OPTIONS,
       speedRadioButtonGroupOptions: {
         ...TIME_CONTROL_SPEED_RADIO_OPTIONS.speedRadioButtonGroupOptions,
-        labelOptions: { fill: VideoAnalysisColors.textColorProperty, font: new PhetFont(12) },
+        labelOptions: { fill: VideoAnalysisColors.textColorProperty, font: VIDEO_FONTS.small },
       },
       playPauseStepButtonOptions: {
         ...FLAT_PLAY_PAUSE_STEP_BUTTON_OPTIONS,
@@ -68,7 +71,7 @@ export class VideoTransportNode extends Node {
           listener: () => model.stepFrames(-1),
         },
       },
-      flowBoxSpacing: 12,
+      flowBoxSpacing: VIDEO_SPACING.playback,
     });
 
     // ── Frame slider + timeline ─────────────────────────────────────────────────
@@ -89,6 +92,11 @@ export class VideoTransportNode extends Node {
       },
       accessibleName: a11y.frameSliderStringProperty,
       accessibleHelpText: a11y.frameSliderHelpStringProperty,
+      pdomCreateContextResponseAlert: () =>
+        StringUtils.fillIn(responses.frameSliderStringProperty.value, {
+          frame: formatSignedInteger(model.frameNumberProperty.value),
+          time: formatFixed(model.timeProperty.value, 4),
+        }),
     });
     const sliderHolder = new Node({ children: [frameSlider] });
 
@@ -169,16 +177,16 @@ export class VideoTransportNode extends Node {
     );
     const readout = new VBox({
       align: "left",
-      spacing: 1,
+      spacing: VIDEO_SPACING.frameReadout,
       children: [
         new Text(frameStringProperty, {
-          font: new PhetFont({ size: PANEL_FONT_SIZE + 2, weight: "bold" }),
+          font: VIDEO_FONTS.frame,
           fill: VideoAnalysisColors.textColorProperty,
           maxWidth: READOUT_WIDTH,
         }),
         new Text(timeStringProperty, { font, fill: VideoAnalysisColors.textColorProperty, maxWidth: READOUT_WIDTH }),
         new Text(rateStringProperty, {
-          font: new PhetFont(11),
+          font: VIDEO_FONTS.caption,
           fill: VideoAnalysisColors.hintTextColorProperty,
           maxWidth: READOUT_WIDTH,
         }),
@@ -187,7 +195,7 @@ export class VideoTransportNode extends Node {
 
     this.addChild(
       new HBox({
-        spacing: 16,
+        spacing: VIDEO_SPACING.transport,
         align: "center",
         children: [timeControlNode, sliderColumn, readout],
       }),

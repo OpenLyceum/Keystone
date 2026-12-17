@@ -7,18 +7,14 @@
  * whose inputs are missing shows a dash. Teachers can hide the box from Preferences or with
  * `?showCalculations=false`.
  */
+
 import type { TReadOnlyProperty } from "scenerystack/axon";
 import { type Node, RichText, Text, VBox } from "scenerystack/scenery";
-import { PhetFont } from "scenerystack/scenery-phet";
 import { AccordionBox } from "scenerystack/sun";
 import { VideoAnalysisStrings } from "../i18n/VideoAnalysisStrings.js";
 import VideoAnalysisColors from "../VideoAnalysisColors.js";
-import {
-  CONTROL_COLUMN_WIDTH,
-  PANEL_CORNER_RADIUS,
-  PANEL_FONT_SIZE,
-  PANEL_TITLE_FONT_SIZE,
-} from "../VideoAnalysisConstants.js";
+import { CONTROL_COLUMN_WIDTH, PANEL_CORNER_RADIUS } from "../VideoAnalysisConstants.js";
+import { VIDEO_FONTS, VIDEO_MARGINS, VIDEO_SPACING } from "../VideoAnalysisViewConstants.js";
 
 export type CalculationRow = {
   readonly stringProperty: TReadOnlyProperty<string>;
@@ -41,14 +37,17 @@ export class CalculationsAccordionBox extends AccordionBox {
 
     const content = new VBox({
       align: "left",
-      spacing: 5,
+      spacing: VIDEO_SPACING.label,
       children: rows.map(
         (row) =>
           new RichText(row.stringProperty, {
-            font: new PhetFont({
-              size: row.note ? PANEL_FONT_SIZE - 2 : PANEL_FONT_SIZE,
-              weight: row.emphasized ? "bold" : "normal",
-            }),
+            font: row.note
+              ? row.emphasized
+                ? VIDEO_FONTS.captionBold
+                : VIDEO_FONTS.caption
+              : row.emphasized
+                ? VIDEO_FONTS.emphasis
+                : VIDEO_FONTS.panel,
             fill: row.note ? VideoAnalysisColors.hintTextColorProperty : VideoAnalysisColors.textColorProperty,
             maxWidth: contentWidth,
             // Rows wrap rather than shrink: a long verdict or note stays readable.
@@ -58,7 +57,7 @@ export class CalculationsAccordionBox extends AccordionBox {
     });
 
     const titleText = new Text(strings.titleStringProperty, {
-      font: new PhetFont({ size: PANEL_TITLE_FONT_SIZE, weight: "bold" }),
+      font: VIDEO_FONTS.title,
       fill: VideoAnalysisColors.textColorProperty,
       maxWidth: contentWidth - 20,
     });
@@ -74,11 +73,11 @@ export class CalculationsAccordionBox extends AccordionBox {
       maxWidth: CONTROL_COLUMN_WIDTH,
       titleAlignX: "left",
       showTitleWhenExpanded: true,
-      buttonXMargin: 8,
-      buttonYMargin: 6,
-      titleXSpacing: 8,
-      contentXMargin: 10,
-      contentYMargin: 6,
+      buttonXMargin: VIDEO_MARGINS.buttonX,
+      buttonYMargin: VIDEO_MARGINS.accordionY,
+      titleXSpacing: VIDEO_SPACING.sections,
+      contentXMargin: VIDEO_MARGINS.accordionX,
+      contentYMargin: VIDEO_MARGINS.accordionY,
       expandCollapseButtonOptions: {
         sideLength: 16,
         accessibleName: a11y.calculationsStringProperty,

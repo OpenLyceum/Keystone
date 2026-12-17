@@ -31,6 +31,8 @@ import { Panel, type PanelOptions } from "scenerystack/sun";
 import VideoAnalysisColors from "./VideoAnalysisColors.js";
 import { PANEL_CORNER_RADIUS } from "./VideoAnalysisConstants.js";
 
+import { VIDEO_MARGINS } from "./VideoAnalysisViewConstants.js";
+
 export type VideoAnalysisPanelOptions = PanelOptions;
 
 export class VideoAnalysisPanel extends Panel {
@@ -43,8 +45,8 @@ export class VideoAnalysisPanel extends Panel {
         fill: VideoAnalysisColors.panelBackgroundColorProperty,
         stroke: VideoAnalysisColors.panelBorderColorProperty,
         cornerRadius: PANEL_CORNER_RADIUS,
-        xMargin: 12,
-        yMargin: 10,
+        xMargin: VIDEO_MARGINS.panelX,
+        yMargin: VIDEO_MARGINS.panelY,
       },
       providedOptions,
     );

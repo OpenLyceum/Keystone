@@ -157,6 +157,17 @@
       "fitAll": "Usar todos los puntos marcados en el ajuste",
       "timerCycles": "Número de vueltas en el intervalo cronometrado",
       "useRuler": "Copiar la longitud de la regla en {{name}}"
+    },
+    "responses": {
+      "frameSlider": "Cuadro {{frame}}, t = {{time}} segundos.",
+      "pointMarked": "Posición marcada en el cuadro {{frame}}. {{count}} puntos marcados.",
+      "markUndone": "Último punto marcado deshecho.",
+      "pointDeleted": "Punto de este cuadro borrado.",
+      "marksCleared": "Todos los puntos marcados limpiados.",
+      "timerStartSet": "Inicio del cronómetro fijado en el cuadro {{frame}}.",
+      "timerEndSet": "Fin del cronómetro fijado en el cuadro {{frame}}.",
+      "timerInterval": "Intervalo del cronómetro: {{frames}} cuadros, {{time}} segundos.",
+      "timerCleared": "Cronómetro de cuadros limpiado."
     }
   },
   "readings": {

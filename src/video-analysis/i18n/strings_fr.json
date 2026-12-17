@@ -157,6 +157,17 @@
       "fitAll": "Utiliser tous les points pointés dans l’ajustement",
       "timerCycles": "Nombre de tours dans l’intervalle chronométré",
       "useRuler": "Copier la longueur de la règle dans {{name}}"
+    },
+    "responses": {
+      "frameSlider": "Image {{frame}}, t = {{time}} secondes.",
+      "pointMarked": "Position pointée à l’image {{frame}}. {{count}} points pointés.",
+      "markUndone": "Dernier point annulé.",
+      "pointDeleted": "Point de cette image supprimé.",
+      "marksCleared": "Tous les points effacés.",
+      "timerStartSet": "Début du chronomètre fixé à l’image {{frame}}.",
+      "timerEndSet": "Fin du chronomètre fixée à l’image {{frame}}.",
+      "timerInterval": "Intervalle du chronomètre : {{frames}} images, {{time}} secondes.",
+      "timerCleared": "Chronomètre d’images effacé."
     }
   },
   "readings": {

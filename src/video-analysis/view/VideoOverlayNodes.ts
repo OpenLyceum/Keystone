@@ -6,16 +6,18 @@
  * All of them live in the video content layer, whose coordinates are clip pixels; on-screen
  * sizes are divided by `contentScale` so the tools look the same on every clip.
  */
+
 import { DerivedProperty, Multilink, stepTimer, type TReadOnlyProperty } from "scenerystack/axon";
 import { type Bounds2, Vector2, Vector2Property } from "scenerystack/dot";
 import { LineStyles, Shape } from "scenerystack/kite";
 import { StringUtils } from "scenerystack/phetcommon";
 import { Line, Node, Path, RichDragListener, Text } from "scenerystack/scenery";
-import { ArrowNode, BackgroundNode, PhetFont } from "scenerystack/scenery-phet";
+import { ArrowNode, BackgroundNode } from "scenerystack/scenery-phet";
 import { VideoAnalysisStrings } from "../i18n/VideoAnalysisStrings.js";
 import type { VideoAnalysisModel } from "../model/VideoAnalysisModel.js";
 import VideoAnalysisColors from "../VideoAnalysisColors.js";
-import { KEYBOARD_DRAG_DELTA, KEYBOARD_SHIFT_DRAG_DELTA, PANEL_FONT_SIZE } from "../VideoAnalysisConstants.js";
+import { KEYBOARD_DRAG_DELTA, KEYBOARD_SHIFT_DRAG_DELTA } from "../VideoAnalysisConstants.js";
+import { VIDEO_FONTS, VIDEO_MARGINS } from "../VideoAnalysisViewConstants.js";
 import { formatFixed } from "./formatNumber.js";
 import { VideoHandleNode } from "./VideoHandleNode.js";
 
@@ -31,14 +33,14 @@ const LABEL_OFFSET = 14;
 /** Creates a label with a dark backdrop so it reads on any frame of video. */
 function createVideoLabel(stringProperty: TReadOnlyProperty<string>, contentScale: number): BackgroundNode {
   const text = new Text(stringProperty, {
-    font: new PhetFont({ size: PANEL_FONT_SIZE, weight: "bold" }),
+    font: VIDEO_FONTS.emphasis,
     fill: VideoAnalysisColors.videoLabelTextColorProperty,
     maxWidth: 160,
   });
   return new BackgroundNode(text, {
     scale: 1 / contentScale,
-    xMargin: 4,
-    yMargin: 2,
+    xMargin: VIDEO_MARGINS.overlayX,
+    yMargin: VIDEO_MARGINS.overlayY,
     rectangleOptions: { fill: VideoAnalysisColors.videoLabelBackgroundColorProperty, cornerRadius: 3 },
     pickable: false,
   });

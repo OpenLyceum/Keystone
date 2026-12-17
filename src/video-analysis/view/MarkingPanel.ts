@@ -4,9 +4,9 @@
  * Chooses which object a click on the video marks (or Off), how many frames to advance after
  * each mark, and offers Undo / Delete / Clear for marked points.
  */
+
 import { DerivedProperty, type TReadOnlyProperty } from "scenerystack/axon";
 import { Circle, type Color, HBox, type Node, Text, VBox } from "scenerystack/scenery";
-import { PhetFont } from "scenerystack/scenery-phet";
 import { AquaRadioButtonGroup, RectangularRadioButtonGroup, TextPushButton } from "scenerystack/sun";
 import { VideoAnalysisStrings } from "../i18n/VideoAnalysisStrings.js";
 import type { Track } from "../model/Track.js";
@@ -17,13 +17,9 @@ import {
   LIGHT_SURFACE_TEXT_FILL,
 } from "../VideoAnalysisButtonOptions.js";
 import VideoAnalysisColors from "../VideoAnalysisColors.js";
-import {
-  CONTROL_COLUMN_WIDTH,
-  MARK_STEP_CHOICES,
-  PANEL_FONT_SIZE,
-  PANEL_TITLE_FONT_SIZE,
-} from "../VideoAnalysisConstants.js";
+import { CONTROL_COLUMN_WIDTH, MARK_STEP_CHOICES } from "../VideoAnalysisConstants.js";
 import { VideoAnalysisPanel } from "../VideoAnalysisPanel.js";
+import { VIDEO_FONTS, VIDEO_MARGINS, VIDEO_SPACING } from "../VideoAnalysisViewConstants.js";
 
 /** Inner width available to panel content (panel margins are 10 px a side). */
 const CONTENT_WIDTH = CONTROL_COLUMN_WIDTH - 20;
@@ -39,12 +35,14 @@ export class MarkingPanel extends VideoAnalysisPanel {
   ) {
     const strings = VideoAnalysisStrings.getInstance().getMarking();
     const videoStrings = VideoAnalysisStrings.getInstance().getVideo();
-    const a11y = VideoAnalysisStrings.getInstance().getA11yStrings().controls;
-    const font = new PhetFont(PANEL_FONT_SIZE);
+    const a11yStrings = VideoAnalysisStrings.getInstance().getA11yStrings();
+    const a11y = a11yStrings.controls;
+    const responses = a11yStrings.responses;
+    const font = VIDEO_FONTS.panel;
     const textOptions = { font, fill: VideoAnalysisColors.textColorProperty };
 
     const title = new Text(strings.titleStringProperty, {
-      font: new PhetFont({ size: PANEL_TITLE_FONT_SIZE, weight: "bold" }),
+      font: VIDEO_FONTS.title,
       fill: VideoAnalysisColors.textColorProperty,
       maxWidth: CONTENT_WIDTH,
     });
@@ -62,7 +60,7 @@ export class MarkingPanel extends VideoAnalysisPanel {
           value: track as Track | null,
           createNode: () =>
             new HBox({
-              spacing: 5,
+              spacing: VIDEO_SPACING.label,
               children: [
                 new Circle(5, { fill: trackColors[track.index] ?? VideoAnalysisColors.trackAColorProperty }),
                 new Text(nameProperty, { ...textOptions, maxWidth: 90 }),
@@ -74,7 +72,7 @@ export class MarkingPanel extends VideoAnalysisPanel {
     ];
     const trackRadioGroup = new AquaRadioButtonGroup(model.activeTrackProperty, trackItems, {
       orientation: "horizontal",
-      spacing: 14,
+      spacing: VIDEO_SPACING.groups,
       radioButtonOptions: {
         radius: 7,
         selectedColor: VideoAnalysisColors.accentColorProperty,
@@ -97,13 +95,13 @@ export class MarkingPanel extends VideoAnalysisPanel {
       })),
       {
         orientation: "horizontal",
-        spacing: 4,
-        radioButtonOptions: { ...LIGHT_SURFACE_RADIO_BUTTON_OPTIONS, xMargin: 7 },
+        spacing: VIDEO_SPACING.choices,
+        radioButtonOptions: { ...LIGHT_SURFACE_RADIO_BUTTON_OPTIONS, xMargin: VIDEO_MARGINS.markStepX },
         accessibleName: a11y.markStepStringProperty,
       },
     );
     const stepRow = new HBox({
-      spacing: 8,
+      spacing: VIDEO_SPACING.sections,
       children: [
         new Text(strings.advanceStringProperty, { ...textOptions, maxWidth: 80 }),
         stepRadioGroup,
@@ -116,8 +114,8 @@ export class MarkingPanel extends VideoAnalysisPanel {
       ...FLAT_PANEL_PUSH_BUTTON_OPTIONS,
       font,
       textFill: LIGHT_SURFACE_TEXT_FILL,
-      xMargin: 8,
-      yMargin: 4,
+      xMargin: VIDEO_MARGINS.buttonX,
+      yMargin: VIDEO_MARGINS.buttonY,
       maxTextWidth: 70,
     };
     const undoButton = new TextPushButton(strings.undoStringProperty, {
@@ -125,6 +123,7 @@ export class MarkingPanel extends VideoAnalysisPanel {
       listener: () => model.undoMark(),
       enabledProperty: model.canUndoProperty,
       accessibleName: a11y.undoStringProperty,
+      accessibleContextResponse: responses.markUndoneStringProperty,
     });
     const markingOnProperty = new DerivedProperty([model.activeTrackProperty], (track) => track !== null);
     const deleteButton = new TextPushButton(strings.deletePointStringProperty, {
@@ -132,12 +131,14 @@ export class MarkingPanel extends VideoAnalysisPanel {
       listener: () => model.deletePointAtCurrentFrame(),
       enabledProperty: markingOnProperty,
       accessibleName: a11y.deletePointStringProperty,
+      accessibleContextResponse: responses.pointDeletedStringProperty,
     });
     const clearButton = new TextPushButton(strings.clearStringProperty, {
       ...buttonOptions,
       listener: () => model.clearActiveTrack(),
       enabledProperty: markingOnProperty,
       accessibleName: a11y.clearStringProperty,
+      accessibleContextResponse: responses.marksClearedStringProperty,
     });
 
     const hintStringProperty = new DerivedProperty(
@@ -149,7 +150,7 @@ export class MarkingPanel extends VideoAnalysisPanel {
     };
     model.clipProperty.link(updateMode);
     const hint = new Text(hintStringProperty, {
-      font: new PhetFont(12),
+      font: VIDEO_FONTS.small,
       fill: VideoAnalysisColors.hintTextColorProperty,
       maxWidth: CONTENT_WIDTH,
     });
@@ -157,12 +158,12 @@ export class MarkingPanel extends VideoAnalysisPanel {
     super(
       new VBox({
         align: "left",
-        spacing: 8,
+        spacing: VIDEO_SPACING.sections,
         children: [
           title,
           trackRadioGroup,
           stepRow,
-          new HBox({ spacing: 6, children: [undoButton, deleteButton, clearButton] }),
+          new HBox({ spacing: VIDEO_SPACING.controls, children: [undoButton, deleteButton, clearButton] }),
           hint,
         ],
       }),

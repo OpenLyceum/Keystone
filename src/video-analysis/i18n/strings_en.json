@@ -157,6 +157,17 @@
       "fitAll": "Use every marked point in the fit",
       "timerCycles": "Number of revolutions in the timed interval",
       "useRuler": "Copy the ruler length into {{name}}"
+    },
+    "responses": {
+      "frameSlider": "Frame {{frame}}, t = {{time}} seconds.",
+      "pointMarked": "Position marked at frame {{frame}}. {{count}} points marked.",
+      "markUndone": "Last marked point undone.",
+      "pointDeleted": "Point at this frame deleted.",
+      "marksCleared": "All marked points cleared.",
+      "timerStartSet": "Timer start set at frame {{frame}}.",
+      "timerEndSet": "Timer end set at frame {{frame}}.",
+      "timerInterval": "Timer interval: {{frames}} frames, {{time}} seconds.",
+      "timerCleared": "Frame timer cleared."
     }
   },
   "readings": {

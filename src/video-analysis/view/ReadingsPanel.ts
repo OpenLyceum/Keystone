@@ -6,17 +6,17 @@
  * the screen's model (so Reset All restores it) and feeds the screen's calculations. A reading
  * of a length can offer "Use ruler", which copies the on-video ruler's length into it.
  */
+
 import { DerivedProperty, type NumberProperty, type TReadOnlyProperty } from "scenerystack/axon";
 import { StringUtils } from "scenerystack/phetcommon";
 import { HBox, type Node, RichText, Text, VBox } from "scenerystack/scenery";
-import { PhetFont } from "scenerystack/scenery-phet";
 import { NumberSpinner, TextPushButton } from "scenerystack/sun";
 import { VideoAnalysisStrings } from "../i18n/VideoAnalysisStrings.js";
 import type { VideoAnalysisModel } from "../model/VideoAnalysisModel.js";
 import { FLAT_PANEL_PUSH_BUTTON_OPTIONS, LIGHT_SURFACE_TEXT_FILL } from "../VideoAnalysisButtonOptions.js";
 import VideoAnalysisColors from "../VideoAnalysisColors.js";
-import { PANEL_FONT_SIZE, PANEL_TITLE_FONT_SIZE } from "../VideoAnalysisConstants.js";
 import { VideoAnalysisPanel } from "../VideoAnalysisPanel.js";
+import { VIDEO_FONTS, VIDEO_MARGINS, VIDEO_SPACING } from "../VideoAnalysisViewConstants.js";
 
 export type Reading = {
   /** The value, with a range; owned and reset by the screen model. */
@@ -43,8 +43,8 @@ export class ReadingsPanel extends VideoAnalysisPanel {
   public constructor(model: VideoAnalysisModel, readings: readonly Reading[], width: number) {
     const strings = VideoAnalysisStrings.getInstance().getReadings();
     const a11y = VideoAnalysisStrings.getInstance().getA11yStrings().controls;
-    const font = new PhetFont(PANEL_FONT_SIZE);
-    const contentWidth = width - 24;
+    const font = VIDEO_FONTS.panel;
+    const contentWidth = width - 2 * VIDEO_MARGINS.panelX;
 
     const traversalNodes: Node[] = [];
     const rows = readings.map((reading) => {
@@ -78,10 +78,10 @@ export class ReadingsPanel extends VideoAnalysisPanel {
         );
         const button = new TextPushButton(strings.useRulerStringProperty, {
           ...FLAT_PANEL_PUSH_BUTTON_OPTIONS,
-          font: new PhetFont(11),
+          font: VIDEO_FONTS.caption,
           textFill: LIGHT_SURFACE_TEXT_FILL,
-          xMargin: 6,
-          yMargin: 2,
+          xMargin: VIDEO_MARGINS.compactButtonX,
+          yMargin: VIDEO_MARGINS.compactButtonY,
           maxTextWidth: 70,
           accessibleName: accessibleNameProperty,
           visibleProperty: model.rulerVisibleProperty,
@@ -89,19 +89,20 @@ export class ReadingsPanel extends VideoAnalysisPanel {
             reading.property.value = reading.property.range.constrainValue(model.rulerLengthProperty.value * factor);
           },
         });
+        button.disposeEmitter.addListener(() => accessibleNameProperty.dispose());
         traversalNodes.push(button);
         children.push(button);
       }
-      return new HBox({ spacing: 6, align: "center", children });
+      return new HBox({ spacing: VIDEO_SPACING.controls, align: "center", children });
     });
 
     super(
       new VBox({
         align: "left",
-        spacing: 6,
+        spacing: VIDEO_SPACING.controls,
         children: [
           new Text(strings.titleStringProperty, {
-            font: new PhetFont({ size: PANEL_TITLE_FONT_SIZE, weight: "bold" }),
+            font: VIDEO_FONTS.title,
             fill: VideoAnalysisColors.textColorProperty,
             maxWidth: contentWidth,
           }),

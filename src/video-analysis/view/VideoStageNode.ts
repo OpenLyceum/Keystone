@@ -9,9 +9,11 @@
  * the middle of that frame whenever it changes (the same approach as TrackLab's
  * VideoPlayerNode). The element never plays on its own, so playback is frame-exact.
  */
+
 import { BooleanProperty, DerivedProperty, Property, type TReadOnlyProperty } from "scenerystack/axon";
-import { Bounds2, Vector2Property } from "scenerystack/dot";
+import { Bounds2, type Vector2, Vector2Property } from "scenerystack/dot";
 import { Shape } from "scenerystack/kite";
+import { StringUtils } from "scenerystack/phetcommon";
 import {
   Circle,
   type Color,
@@ -24,7 +26,7 @@ import {
   type SceneryEvent,
   Text,
 } from "scenerystack/scenery";
-import { PhetFont } from "scenerystack/scenery-phet";
+import { Utterance } from "scenerystack/utterance-queue";
 import { VideoAnalysisStrings } from "../i18n/VideoAnalysisStrings.js";
 import type { VideoAnalysisModel } from "../model/VideoAnalysisModel.js";
 import { isTimingOnly, type VideoClip } from "../model/VideoClip.js";
@@ -32,10 +34,11 @@ import VideoAnalysisColors from "../VideoAnalysisColors.js";
 import {
   KEYBOARD_DRAG_DELTA,
   KEYBOARD_SHIFT_DRAG_DELTA,
-  PANEL_FONT_SIZE,
   VIDEO_STAGE_HEIGHT,
   VIDEO_STAGE_WIDTH,
 } from "../VideoAnalysisConstants.js";
+import { VIDEO_FONTS } from "../VideoAnalysisViewConstants.js";
+import { formatInteger, formatSignedInteger } from "./formatNumber.js";
 import { TrackMarksNode } from "./TrackMarksNode.js";
 import { AxisOverlayNode, RulerOverlayNode, ScaleOverlayNode } from "./VideoOverlayNodes.js";
 
@@ -48,11 +51,34 @@ export class VideoStageNode extends Node {
 
   private readonly disposeVideoStageNode: () => void;
 
-  public constructor(model: VideoAnalysisModel, trackColors: readonly TReadOnlyProperty<Color>[]) {
+  public constructor(
+    model: VideoAnalysisModel,
+    trackColors: readonly TReadOnlyProperty<Color>[],
+    announcePointPlacement = true,
+  ) {
     super();
 
     const clip = model.clip;
-    const a11y = VideoAnalysisStrings.getInstance().getA11yStrings().controls;
+    const a11yStrings = VideoAnalysisStrings.getInstance().getA11yStrings();
+    const a11y = a11yStrings.controls;
+    const responses = a11yStrings.responses;
+    const markUtterance = new Utterance();
+    const markAt = (point: Vector2) => {
+      if (model.activeTrackProperty.value === null) {
+        return;
+      }
+      const markedFrame = model.frameNumberProperty.value;
+      model.markPoint(point);
+      if (!announcePointPlacement) {
+        return;
+      }
+      const totalCount = model.tracks.reduce((sum, track) => sum + track.count, 0);
+      markUtterance.alert = StringUtils.fillIn(responses.pointMarkedStringProperty.value, {
+        frame: formatSignedInteger(markedFrame),
+        count: formatInteger(totalCount),
+      });
+      this.addAccessibleContextResponse(markUtterance);
+    };
     const contentScale = VIDEO_STAGE_WIDTH / clip.pixelWidth;
     const clipBounds = new Bounds2(0, 0, clip.pixelWidth, clip.pixelHeight);
     const dragBoundsProperty = new Property<Bounds2>(clipBounds);
@@ -93,7 +119,7 @@ export class VideoStageNode extends Node {
     const videoNode = new DOM(video, { allowInput: false });
 
     const loadFailedText = new Text(VideoAnalysisStrings.getInstance().getVideo().loadFailedStringProperty, {
-      font: new PhetFont({ size: PANEL_FONT_SIZE + 4, weight: "bold" }),
+      font: VIDEO_FONTS.stageMessage,
       fill: VideoAnalysisColors.videoLabelTextColorProperty,
       maxWidth: clip.pixelWidth * 0.8,
       scale: 1 / contentScale,
@@ -137,7 +163,7 @@ export class VideoStageNode extends Node {
         if (domEvent && "button" in domEvent && domEvent.button !== 0) {
           return;
         }
-        model.markPoint(surface.globalToLocalPoint(event.pointer.point));
+        markAt(surface.globalToLocalPoint(event.pointer.point));
       },
     });
 
@@ -210,7 +236,7 @@ export class VideoStageNode extends Node {
     marker.addInputListener(markerDragListener);
     const markerKeyListener = new KeyboardListener({
       keys: ["enter", "space"],
-      fire: () => model.markPoint(markerPositionProperty.value),
+      fire: () => markAt(markerPositionProperty.value),
     });
     marker.addInputListener(markerKeyListener);
 

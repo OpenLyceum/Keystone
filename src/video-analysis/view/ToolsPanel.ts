@@ -5,19 +5,21 @@
  * optionally counts the revolutions in the timed interval (giving the period and ω), and runs the frame timer: mark a start frame and an end frame and read the
  * interval in frames and in real seconds (frames ÷ capture rate).
  */
-import { DerivedProperty } from "scenerystack/axon";
+
+import { DerivedProperty, type TReadOnlyProperty } from "scenerystack/axon";
 import { StringUtils } from "scenerystack/phetcommon";
 import { HBox, HSeparator, type Node, Text, VBox } from "scenerystack/scenery";
-import { PhetFont } from "scenerystack/scenery-phet";
 import { Checkbox, NumberSpinner, TextPushButton } from "scenerystack/sun";
+import { Utterance } from "scenerystack/utterance-queue";
 import { VideoAnalysisStrings } from "../i18n/VideoAnalysisStrings.js";
 import type { VideoAnalysisModel } from "../model/VideoAnalysisModel.js";
 import { isTimingOnly } from "../model/VideoClip.js";
 import { FLAT_PANEL_PUSH_BUTTON_OPTIONS, LIGHT_SURFACE_TEXT_FILL } from "../VideoAnalysisButtonOptions.js";
 import VideoAnalysisColors from "../VideoAnalysisColors.js";
-import { CONTROL_COLUMN_WIDTH, PANEL_FONT_SIZE, PANEL_TITLE_FONT_SIZE } from "../VideoAnalysisConstants.js";
+import { CONTROL_COLUMN_WIDTH } from "../VideoAnalysisConstants.js";
 import { VIDEO_ANALYSIS_CHECKBOX_OPTIONS } from "../VideoAnalysisControlOptions.js";
 import { VideoAnalysisPanel } from "../VideoAnalysisPanel.js";
+import { VIDEO_FONTS, VIDEO_MARGINS, VIDEO_SPACING } from "../VideoAnalysisViewConstants.js";
 import { formatFixed, formatInteger, formatSignedInteger } from "./formatNumber.js";
 
 const CONTENT_WIDTH = CONTROL_COLUMN_WIDTH - 20;
@@ -28,10 +30,12 @@ export class ToolsPanel extends VideoAnalysisPanel {
 
   public constructor(model: VideoAnalysisModel) {
     const strings = VideoAnalysisStrings.getInstance().getTools();
-    const a11y = VideoAnalysisStrings.getInstance().getA11yStrings().controls;
-    const font = new PhetFont(PANEL_FONT_SIZE);
+    const a11yStrings = VideoAnalysisStrings.getInstance().getA11yStrings();
+    const a11y = a11yStrings.controls;
+    const responses = a11yStrings.responses;
+    const font = VIDEO_FONTS.panel;
     const textOptions = { font, fill: VideoAnalysisColors.textColorProperty };
-    const titleFont = new PhetFont({ size: PANEL_TITLE_FONT_SIZE, weight: "bold" });
+    const titleFont = VIDEO_FONTS.title;
 
     const timingOnly = isTimingOnly(model.clip);
     const title = new Text(strings.titleStringProperty, {
@@ -53,8 +57,8 @@ export class ToolsPanel extends VideoAnalysisPanel {
       ...FLAT_PANEL_PUSH_BUTTON_OPTIONS,
       font,
       textFill: LIGHT_SURFACE_TEXT_FILL,
-      xMargin: 8,
-      yMargin: 4,
+      xMargin: VIDEO_MARGINS.buttonX,
+      yMargin: VIDEO_MARGINS.buttonY,
       maxTextWidth: 90,
     };
     const reverseButton = new TextPushButton(strings.reverseStringProperty, {
@@ -64,20 +68,43 @@ export class ToolsPanel extends VideoAnalysisPanel {
     });
 
     // ── Frame timer ─────────────────────────────────────────────────────────────
-    const startButton = new TextPushButton(strings.startStringProperty, {
+    const timerUtterance = new Utterance();
+    const announceTimerMark = (node: Node, patternProperty: TReadOnlyProperty<string>) => {
+      const markText = StringUtils.fillIn(patternProperty.value, {
+        frame: formatSignedInteger(model.frameNumberProperty.value),
+      });
+      const frames = model.intervalFramesProperty.value;
+      const duration = model.intervalDurationProperty.value;
+      timerUtterance.alert =
+        frames !== null && duration !== null
+          ? `${markText} ${StringUtils.fillIn(responses.timerIntervalStringProperty.value, {
+              frames: formatInteger(frames),
+              time: formatFixed(duration, 4),
+            })}`
+          : markText;
+      node.addAccessibleContextResponse(timerUtterance);
+    };
+    const startButton: TextPushButton = new TextPushButton(strings.startStringProperty, {
       ...buttonOptions,
-      listener: () => model.markIntervalStart(),
+      listener: () => {
+        model.markIntervalStart();
+        announceTimerMark(startButton, responses.timerStartSetStringProperty);
+      },
       accessibleName: a11y.timerStartStringProperty,
     });
-    const endButton = new TextPushButton(strings.endStringProperty, {
+    const endButton: TextPushButton = new TextPushButton(strings.endStringProperty, {
       ...buttonOptions,
-      listener: () => model.markIntervalEnd(),
+      listener: () => {
+        model.markIntervalEnd();
+        announceTimerMark(endButton, responses.timerEndSetStringProperty);
+      },
       accessibleName: a11y.timerEndStringProperty,
     });
     const clearButton = new TextPushButton(strings.clearStringProperty, {
       ...buttonOptions,
       listener: () => model.clearInterval(),
       accessibleName: a11y.timerClearStringProperty,
+      accessibleContextResponse: responses.timerClearedStringProperty,
     });
 
     const frameLabel = (frame: number | null, notSet: string) =>
@@ -132,11 +159,11 @@ export class ToolsPanel extends VideoAnalysisPanel {
     const cyclesNodes = model.showsTimerCycles
       ? [
           new HBox({
-            spacing: 8,
+            spacing: VIDEO_SPACING.sections,
             children: [cyclesSpinner, new Text(strings.cyclesStringProperty, { ...textOptions, maxWidth: 120 })],
           }),
           new Text(periodStringProperty, {
-            font: new PhetFont({ size: PANEL_FONT_SIZE, weight: "bold" }),
+            font: VIDEO_FONTS.emphasis,
             fill: VideoAnalysisColors.intervalColorProperty,
             maxWidth: CONTENT_WIDTH,
           }),
@@ -145,15 +172,20 @@ export class ToolsPanel extends VideoAnalysisPanel {
 
     // Timing-only clips have no axis; clips without a scale in the picture have no scale or ruler.
     const hasScale = model.clip.hasScale !== false;
-    const measuringRow = hasScale ? [new HBox({ spacing: 18, children: [scaleCheckbox, rulerCheckbox] })] : [];
+    const measuringRow = hasScale
+      ? [new HBox({ spacing: VIDEO_SPACING.measuringTools, children: [scaleCheckbox, rulerCheckbox] })]
+      : [];
     const toolRows = timingOnly
       ? measuringRow
-      : [new HBox({ spacing: 14, align: "center", children: [axisCheckbox, reverseButton] }), ...measuringRow];
+      : [
+          new HBox({ spacing: VIDEO_SPACING.groups, align: "center", children: [axisCheckbox, reverseButton] }),
+          ...measuringRow,
+        ];
 
     super(
       new VBox({
         align: "left",
-        spacing: 7,
+        spacing: VIDEO_SPACING.tools,
         children: [
           ...(toolRows.length > 0
             ? [title, ...toolRows, new HSeparator({ stroke: VideoAnalysisColors.panelBorderColorProperty })]
@@ -163,10 +195,10 @@ export class ToolsPanel extends VideoAnalysisPanel {
             fill: VideoAnalysisColors.textColorProperty,
             maxWidth: CONTENT_WIDTH,
           }),
-          new HBox({ spacing: 6, children: [startButton, endButton, clearButton] }),
+          new HBox({ spacing: VIDEO_SPACING.controls, children: [startButton, endButton, clearButton] }),
           new Text(endsStringProperty, { ...textOptions, maxWidth: CONTENT_WIDTH }),
           new Text(intervalStringProperty, {
-            font: new PhetFont({ size: PANEL_FONT_SIZE, weight: "bold" }),
+            font: VIDEO_FONTS.emphasis,
             fill: VideoAnalysisColors.intervalColorProperty,
             maxWidth: CONTENT_WIDTH,
           }),

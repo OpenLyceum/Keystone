@@ -11,6 +11,7 @@
  * outside are dimmed and the excluded part of the graph is greyed. The handles drag with a
  * pointer and step one frame per arrow key (ten with Shift; Home/End jump to the clip's ends).
  */
+
 import { DerivedProperty, Multilink, type TReadOnlyProperty } from "scenerystack/axon";
 import {
   ChartRectangle,
@@ -33,18 +34,18 @@ import {
   type SceneryEvent,
   Text,
 } from "scenerystack/scenery";
-import { PhetFont } from "scenerystack/scenery-phet";
 import { VideoAnalysisStrings } from "../i18n/VideoAnalysisStrings.js";
 import type { VideoAnalysisModel } from "../model/VideoAnalysisModel.js";
 import VideoAnalysisColors from "../VideoAnalysisColors.js";
 import { FIT_CURVE_SAMPLES, LARGE_FRAME_STEP } from "../VideoAnalysisConstants.js";
+import { VIDEO_FONTS } from "../VideoAnalysisViewConstants.js";
 import { formatTrimmed } from "./formatNumber.js";
 import { niceSpacing } from "./niceSpacing.js";
 
 /** Smallest value span the graph shows (m or m/s): small enough for millimetre motion, large enough that a few nearly equal points are not blown up into noise. */
 const MIN_VALUE_SPAN = 0.002;
 
-const TICK_FONT = new PhetFont(11);
+const TICK_FONT = VIDEO_FONTS.caption;
 
 /** Fit-window handle: grab-tab width and height, and the pointer area's half-width, px. */
 const HANDLE_TAB_WIDTH = 10;
@@ -275,7 +276,7 @@ export class MotionGraphNode extends Node {
       maxWidth: viewHeight,
     });
     const noDataText = new Text(strings.noDataStringProperty, {
-      font: new PhetFont(12),
+      font: VIDEO_FONTS.small,
       fill: VideoAnalysisColors.hintTextColorProperty,
       maxWidth: viewWidth * 0.8,
       center: new Vector2(viewWidth / 2, viewHeight / 2),

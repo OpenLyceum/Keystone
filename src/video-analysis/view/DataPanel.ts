@@ -6,6 +6,7 @@
  * Copy Data button that puts the marked data on the clipboard as tab-separated text (pastes
  * straight into a spreadsheet), and the graph or table itself.
  */
+
 import {
   BooleanProperty,
   DerivedProperty,
@@ -15,7 +16,6 @@ import {
 } from "scenerystack/axon";
 import { StringUtils } from "scenerystack/phetcommon";
 import { type Color, HBox, Node, RichText, Text, VBox } from "scenerystack/scenery";
-import { PhetFont } from "scenerystack/scenery-phet";
 import { RectangularRadioButtonGroup, TextPushButton } from "scenerystack/sun";
 import { VideoAnalysisStrings } from "../i18n/VideoAnalysisStrings.js";
 import type { FitKind } from "../model/fits.js";
@@ -26,14 +26,9 @@ import {
   LIGHT_SURFACE_TEXT_FILL,
 } from "../VideoAnalysisButtonOptions.js";
 import VideoAnalysisColors from "../VideoAnalysisColors.js";
-import {
-  FIT_READOUT_LINE_HEIGHT,
-  GRAPH_HEIGHT,
-  MIN_FIT_POINTS,
-  MIN_GRAPH_HEIGHT,
-  PANEL_FONT_SIZE,
-} from "../VideoAnalysisConstants.js";
+import { FIT_READOUT_LINE_HEIGHT, GRAPH_HEIGHT, MIN_FIT_POINTS, MIN_GRAPH_HEIGHT } from "../VideoAnalysisConstants.js";
 import { VideoAnalysisPanel } from "../VideoAnalysisPanel.js";
+import { VIDEO_FONTS, VIDEO_MARGINS, VIDEO_SPACING } from "../VideoAnalysisViewConstants.js";
 import { DataTableNode } from "./DataTableNode.js";
 import { formatFixed, formatSignificant, formatWithUncertainty } from "./formatNumber.js";
 import { MotionGraphNode } from "./MotionGraphNode.js";
@@ -118,7 +113,7 @@ export class DataPanel extends VideoAnalysisPanel {
   ) {
     const strings = VideoAnalysisStrings.getInstance().getData();
     const a11y = VideoAnalysisStrings.getInstance().getA11yStrings().controls;
-    const font = new PhetFont(PANEL_FONT_SIZE);
+    const font = VIDEO_FONTS.panel;
     const contentWidth = panelWidth - 20;
 
     const dataViewProperty = new StringUnionProperty<DataView>("graph", { validValues: ["graph", "table"] });
@@ -140,8 +135,8 @@ export class DataPanel extends VideoAnalysisPanel {
       ],
       {
         orientation: "horizontal",
-        spacing: 3,
-        radioButtonOptions: { ...LIGHT_SURFACE_RADIO_BUTTON_OPTIONS, xMargin: 8 },
+        spacing: VIDEO_SPACING.dataSwitches,
+        radioButtonOptions: { ...LIGHT_SURFACE_RADIO_BUTTON_OPTIONS, xMargin: VIDEO_MARGINS.buttonX },
         accessibleName: a11y.dataViewStringProperty,
       },
     );
@@ -149,8 +144,8 @@ export class DataPanel extends VideoAnalysisPanel {
     // ── Graphed quantity and fit kind ───────────────────────────────────────────
     const radioOptions = {
       orientation: "horizontal" as const,
-      spacing: 3,
-      radioButtonOptions: { ...LIGHT_SURFACE_RADIO_BUTTON_OPTIONS, xMargin: 6 },
+      spacing: VIDEO_SPACING.dataSwitches,
+      radioButtonOptions: { ...LIGHT_SURFACE_RADIO_BUTTON_OPTIONS, xMargin: VIDEO_MARGINS.compactButtonX },
     };
     const smallLabel = (stringProperty: TReadOnlyProperty<string>) =>
       new RichText(stringProperty, { font, fill: LIGHT_SURFACE_TEXT_FILL, maxWidth: 70 });
@@ -224,7 +219,7 @@ export class DataPanel extends VideoAnalysisPanel {
       },
     );
     const equationText = new RichText(equationStringProperty, {
-      font: new PhetFont({ size: 12, weight: "bold" }),
+      font: VIDEO_FONTS.smallBold,
       fill: VideoAnalysisColors.textColorProperty,
       maxWidth: 170,
     });
@@ -292,10 +287,10 @@ export class DataPanel extends VideoAnalysisPanel {
     // "Fit all points" appears once the fit window leaves part of the clip out, with the window.
     const fitAllButton = new TextPushButton(strings.fitAllStringProperty, {
       ...FLAT_PANEL_PUSH_BUTTON_OPTIONS,
-      font: new PhetFont(11),
+      font: VIDEO_FONTS.caption,
       textFill: LIGHT_SURFACE_TEXT_FILL,
-      xMargin: 6,
-      yMargin: 2,
+      xMargin: VIDEO_MARGINS.compactButtonX,
+      yMargin: VIDEO_MARGINS.compactButtonY,
       maxTextWidth: 110,
       accessibleName: a11y.fitAllStringProperty,
       listener: () => model.resetFitWindow(),
@@ -308,12 +303,12 @@ export class DataPanel extends VideoAnalysisPanel {
     model.graphQuantityProperty.lazyLink(fitAllVisibility);
     const fitReadouts = new VBox({
       align: "left",
-      spacing: 2,
+      spacing: VIDEO_SPACING.fitReadouts,
       children: [
         ...fitStringProperties.map(
           (property, i) =>
             new RichText(property, {
-              font: new PhetFont({ size: 12, weight: "bold" }),
+              font: VIDEO_FONTS.smallBold,
               fill: trackColors[i] ?? VideoAnalysisColors.textColorProperty,
               maxWidth: contentWidth,
             }),
@@ -331,8 +326,8 @@ export class DataPanel extends VideoAnalysisPanel {
       ...FLAT_PANEL_PUSH_BUTTON_OPTIONS,
       font,
       textFill: LIGHT_SURFACE_TEXT_FILL,
-      xMargin: 8,
-      yMargin: 4,
+      xMargin: VIDEO_MARGINS.buttonX,
+      yMargin: VIDEO_MARGINS.buttonY,
       maxTextWidth: 90,
       accessibleName: a11y.copyStringProperty,
       listener: () => {
@@ -353,12 +348,12 @@ export class DataPanel extends VideoAnalysisPanel {
 
     // Switches on the left; the copy button pinned to the right edge; fit readouts underneath.
     const headerLeft = new HBox({
-      spacing: 14,
+      spacing: VIDEO_SPACING.groups,
       align: "center",
       children: [viewRadioGroup, quantityRadioGroup, fitRadioGroup, equationText],
     });
     // The equation takes whatever width the switches and the copy button leave.
-    const headerSpacing = 14;
+    const headerSpacing = VIDEO_SPACING.groups;
     const switchesWidth = [viewRadioGroup, quantityRadioGroup, fitRadioGroup]
       .filter((node) => node.visible)
       .reduce((sum, node) => sum + node.width + headerSpacing, 0);
@@ -391,10 +386,10 @@ export class DataPanel extends VideoAnalysisPanel {
       table.visible = view === "table";
     });
 
-    super(new VBox({ align: "left", spacing: 6, children: [header, fitReadouts, viewArea] }), {
+    super(new VBox({ align: "left", spacing: VIDEO_SPACING.controls, children: [header, fitReadouts, viewArea] }), {
       minWidth: panelWidth,
       maxWidth: panelWidth,
-      yMargin: 6,
+      yMargin: VIDEO_MARGINS.dataPanelY,
     });
 
     this.dataViewProperty = dataViewProperty;
