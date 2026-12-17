@@ -1,0 +1,78 @@
+{
+  "name": "@openlyceum/keystone",
+  "version": "0.1.0",
+  "description": "Shared building blocks for OpenLyceum SceneryStack simulations: TimeModel, disposal helpers and the video-analysis engine.",
+  "keywords": [
+    "scenerystack",
+    "simulation",
+    "physics",
+    "education",
+    "video-analysis"
+  ],
+  "homepage": "https://github.com/OpenLyceum/Keystone#readme",
+  "bugs": {
+    "url": "https://github.com/OpenLyceum/Keystone/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/OpenLyceum/Keystone.git"
+  },
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "exports": {
+    "./time": {
+      "types": "./dist/time/index.d.ts",
+      "import": "./dist/time/index.js"
+    },
+    "./dispose": {
+      "types": "./dist/dispose/index.d.ts",
+      "import": "./dist/dispose/index.js"
+    },
+    "./video-analysis/*.js": {
+      "types": "./dist/video-analysis/*.d.ts",
+      "import": "./dist/video-analysis/*.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "src",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "check": "tsc --noEmit && tsc -p tsconfig.test.json --noEmit",
+    "fix": "biome check --write .",
+    "lint": "biome check --error-on-warnings .",
+    "prepack": "npm run build",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.9",
+    "@types/node": "^26.6.11",
+    "happy-dom": "^21.0.4",
+    "scenerystack": "^3.0.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  },
+  "peerDependencies": {
+    "scenerystack": "^3.0.0"
+  },
+  "engines": {
+    "node": ">=26"
+  },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": ">=26",
+      "onFail": "error"
+    }
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}

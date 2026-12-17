@@ -1,0 +1,178 @@
+/**
+ * MarkingPanel.ts
+ *
+ * Chooses which object a click on the video marks (or Off), how many frames to advance after
+ * each mark, and offers Undo / Delete / Clear for marked points.
+ */
+import { DerivedProperty, type TReadOnlyProperty } from "scenerystack/axon";
+import { Circle, type Color, HBox, type Node, Text, VBox } from "scenerystack/scenery";
+import { PhetFont } from "scenerystack/scenery-phet";
+import { AquaRadioButtonGroup, RectangularRadioButtonGroup, TextPushButton } from "scenerystack/sun";
+import { VideoAnalysisStrings } from "../i18n/VideoAnalysisStrings.js";
+import type { Track } from "../model/Track.js";
+import type { VideoAnalysisModel } from "../model/VideoAnalysisModel.js";
+import {
+  FLAT_PANEL_PUSH_BUTTON_OPTIONS,
+  LIGHT_SURFACE_RADIO_BUTTON_OPTIONS,
+  LIGHT_SURFACE_TEXT_FILL,
+} from "../VideoAnalysisButtonOptions.js";
+import VideoAnalysisColors from "../VideoAnalysisColors.js";
+import {
+  CONTROL_COLUMN_WIDTH,
+  MARK_STEP_CHOICES,
+  PANEL_FONT_SIZE,
+  PANEL_TITLE_FONT_SIZE,
+} from "../VideoAnalysisConstants.js";
+import { VideoAnalysisPanel } from "../VideoAnalysisPanel.js";
+
+/** Inner width available to panel content (panel margins are 10 px a side). */
+const CONTENT_WIDTH = CONTROL_COLUMN_WIDTH - 20;
+
+export class MarkingPanel extends VideoAnalysisPanel {
+  /** Interactive children in traversal order. */
+  public readonly traversalNodes: Node[];
+
+  public constructor(
+    model: VideoAnalysisModel,
+    trackNames: readonly TReadOnlyProperty<string>[],
+    trackColors: readonly TReadOnlyProperty<Color>[],
+  ) {
+    const strings = VideoAnalysisStrings.getInstance().getMarking();
+    const videoStrings = VideoAnalysisStrings.getInstance().getVideo();
+    const a11y = VideoAnalysisStrings.getInstance().getA11yStrings().controls;
+    const font = new PhetFont(PANEL_FONT_SIZE);
+    const textOptions = { font, fill: VideoAnalysisColors.textColorProperty };
+
+    const title = new Text(strings.titleStringProperty, {
+      font: new PhetFont({ size: PANEL_TITLE_FONT_SIZE, weight: "bold" }),
+      fill: VideoAnalysisColors.textColorProperty,
+      maxWidth: CONTENT_WIDTH,
+    });
+
+    // ── Which object ────────────────────────────────────────────────────────────
+    const trackItems = [
+      {
+        value: null as Track | null,
+        createNode: () => new Text(strings.offStringProperty, { ...textOptions, maxWidth: 60 }),
+        options: { accessibleName: strings.offStringProperty },
+      },
+      ...model.tracks.map((track) => {
+        const nameProperty = trackNames[track.index] ?? strings.offStringProperty;
+        return {
+          value: track as Track | null,
+          createNode: () =>
+            new HBox({
+              spacing: 5,
+              children: [
+                new Circle(5, { fill: trackColors[track.index] ?? VideoAnalysisColors.trackAColorProperty }),
+                new Text(nameProperty, { ...textOptions, maxWidth: 90 }),
+              ],
+            }),
+          options: { accessibleName: nameProperty },
+        };
+      }),
+    ];
+    const trackRadioGroup = new AquaRadioButtonGroup(model.activeTrackProperty, trackItems, {
+      orientation: "horizontal",
+      spacing: 14,
+      radioButtonOptions: {
+        radius: 7,
+        selectedColor: VideoAnalysisColors.accentColorProperty,
+        deselectedColor: VideoAnalysisColors.controlSurfaceColorProperty,
+      },
+      accessibleName: a11y.markTrackStringProperty,
+      accessibleHelpText: a11y.markTrackHelpStringProperty,
+      maxWidth: CONTENT_WIDTH,
+    });
+
+    // ── Advance after each mark ─────────────────────────────────────────────────
+    const stepRadioGroup = new RectangularRadioButtonGroup(
+      model.markStepProperty,
+      MARK_STEP_CHOICES.map((step) => ({
+        value: step as number,
+        createNode: () => new Text(String(step), { font, fill: LIGHT_SURFACE_TEXT_FILL }),
+        options: {
+          accessibleName: new DerivedProperty([videoStrings.frameUnitStringProperty], (unit) => `${step} ${unit}`),
+        },
+      })),
+      {
+        orientation: "horizontal",
+        spacing: 4,
+        radioButtonOptions: { ...LIGHT_SURFACE_RADIO_BUTTON_OPTIONS, xMargin: 7 },
+        accessibleName: a11y.markStepStringProperty,
+      },
+    );
+    const stepRow = new HBox({
+      spacing: 8,
+      children: [
+        new Text(strings.advanceStringProperty, { ...textOptions, maxWidth: 80 }),
+        stepRadioGroup,
+        new Text(videoStrings.frameUnitStringProperty, { ...textOptions, maxWidth: 60 }),
+      ],
+    });
+
+    // ── Undo / delete / clear ───────────────────────────────────────────────────
+    const buttonOptions = {
+      ...FLAT_PANEL_PUSH_BUTTON_OPTIONS,
+      font,
+      textFill: LIGHT_SURFACE_TEXT_FILL,
+      xMargin: 8,
+      yMargin: 4,
+      maxTextWidth: 70,
+    };
+    const undoButton = new TextPushButton(strings.undoStringProperty, {
+      ...buttonOptions,
+      listener: () => model.undoMark(),
+      enabledProperty: model.canUndoProperty,
+      accessibleName: a11y.undoStringProperty,
+    });
+    const markingOnProperty = new DerivedProperty([model.activeTrackProperty], (track) => track !== null);
+    const deleteButton = new TextPushButton(strings.deletePointStringProperty, {
+      ...buttonOptions,
+      listener: () => model.deletePointAtCurrentFrame(),
+      enabledProperty: markingOnProperty,
+      accessibleName: a11y.deletePointStringProperty,
+    });
+    const clearButton = new TextPushButton(strings.clearStringProperty, {
+      ...buttonOptions,
+      listener: () => model.clearActiveTrack(),
+      enabledProperty: markingOnProperty,
+      accessibleName: a11y.clearStringProperty,
+    });
+
+    const hintStringProperty = new DerivedProperty(
+      [model.clipProperty, strings.hintStringProperty, strings.profileHintStringProperty],
+      (_clip, trajectoryHint, profileHint) => (model.isProfileMode ? profileHint : trajectoryHint),
+    );
+    const updateMode = () => {
+      stepRow.visible = !model.isProfileMode;
+    };
+    model.clipProperty.link(updateMode);
+    const hint = new Text(hintStringProperty, {
+      font: new PhetFont(12),
+      fill: VideoAnalysisColors.hintTextColorProperty,
+      maxWidth: CONTENT_WIDTH,
+    });
+
+    super(
+      new VBox({
+        align: "left",
+        spacing: 8,
+        children: [
+          title,
+          trackRadioGroup,
+          stepRow,
+          new HBox({ spacing: 6, children: [undoButton, deleteButton, clearButton] }),
+          hint,
+        ],
+      }),
+      { minWidth: CONTROL_COLUMN_WIDTH, maxWidth: CONTROL_COLUMN_WIDTH },
+    );
+
+    this.disposeEmitter.addListener(() => {
+      model.clipProperty.unlink(updateMode);
+      hintStringProperty.dispose();
+    });
+    this.traversalNodes = [trackRadioGroup, stepRadioGroup, undoButton, deleteButton, clearButton];
+  }
+}

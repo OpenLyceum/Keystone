@@ -1,0 +1,31 @@
+name: Publish to npm
+
+# Push a tag made by `npm version <patch|minor|major>` (v1.2.3) to publish.
+# Uses npm trusted publishing (OIDC). npm cannot trust a package that does not exist yet, so the
+# FIRST version is published by hand (`npm login && npm publish` from a clean checkout). Then, on
+# npmjs.com → @openlyceum/keystone → Settings, add OpenLyceum/Keystone + publish.yml as a trusted
+# publisher. No NPM_TOKEN secret is needed; provenance is attached automatically.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    # Bootstrap release is published manually before npm trusted publishing is available.
+    if: github.ref_name != 'v0.1.0'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: "26"
+          registry-url: https://registry.npmjs.org
+      - run: npm ci
+      - run: npm run lint && npm run check && npm test
+      - name: Tag matches package.json version
+        run: test "v$(node -p 'require("./package.json").version')" = "$GITHUB_REF_NAME"
+      - run: npm publish
