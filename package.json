@@ -54,7 +54,7 @@
     "@types/node": "^26.6.11",
     "happy-dom": "^21.0.4",
     "scenerystack": "^3.0.0",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "vite": "^8.4.0",
     "vitest": "^5.1.2"
   },
