@@ -18,11 +18,11 @@ import {
   Circle,
   type Color,
   DOM,
+  KeyboardDragListener,
   KeyboardListener,
   Node,
   Path,
   Rectangle,
-  RichDragListener,
   type SceneryEvent,
   Text,
 } from "scenerystack/scenery";
@@ -50,6 +50,9 @@ export class VideoStageNode extends Node {
   public readonly traversalNodes: Node[];
 
   private readonly disposeVideoStageNode: () => void;
+
+  /** Puts the keyboard marker back on the current clip's origin. */
+  private readonly resetMarker: () => void;
 
   public constructor(
     model: VideoAnalysisModel,
@@ -178,6 +181,8 @@ export class VideoStageNode extends Node {
     );
 
     const axisNode = new AxisOverlayNode(model, contentScale, dragBoundsProperty);
+    // The object often starts on the origin, so a click on its handle marks like one beside it.
+    axisNode.originHandle.onTap = (globalPoint) => markAt(surface.globalToLocalPoint(globalPoint));
     // Timing-only clips have nothing to mark: hide the marking surface, axis and marks (and the
     // scale and ruler too when the picture has no scale).
     const timingOnly = isTimingOnly(clip);
@@ -187,7 +192,9 @@ export class VideoStageNode extends Node {
 
     // ── Keyboard marker ─────────────────────────────────────────────────────────
     // A crosshair that keyboard users steer onto the object and mark with Enter. It is only
-    // drawn while focused, so it never clutters the video for pointer users.
+    // drawn while focused, so it never clutters the video for pointer users. Its shapes ignore the
+    // pointer, or it would take clicks and drags unseen; the marker itself must stay pickable to
+    // receive keys.
     const markerPositionProperty = new Vector2Property(clip.origin, { valueComparisonStrategy: "equalsFunction" });
     const markerFocusedProperty = new BooleanProperty(false);
     const markerHalf = MARKER_HALF_SIZE / contentScale;
@@ -198,10 +205,14 @@ export class VideoStageNode extends Node {
     });
     const marker = new Node({
       children: [
-        new Circle(markerHalf * 0.75, { stroke: markerColorProperty, lineWidth: 2 / contentScale }),
+        new Circle(markerHalf * 0.75, {
+          stroke: markerColorProperty,
+          lineWidth: 2 / contentScale,
+          pickable: false,
+        }),
         new Path(
           new Shape().moveTo(-markerHalf, 0).lineTo(markerHalf, 0).moveTo(0, -markerHalf).lineTo(0, markerHalf),
-          { stroke: markerColorProperty, lineWidth: 1.5 / contentScale },
+          { stroke: markerColorProperty, lineWidth: 1.5 / contentScale, pickable: false },
         ),
       ],
       tagName: "div",
@@ -225,13 +236,16 @@ export class VideoStageNode extends Node {
     markerPositionProperty.link((position) => {
       marker.translation = position;
     });
-    const markerDragListener = new RichDragListener({
+    const resetMarker = () => {
+      markerPositionProperty.value = model.clip.origin;
+    };
+    model.clipProperty.lazyLink(resetMarker);
+    this.resetMarker = resetMarker;
+    const markerDragListener = new KeyboardDragListener({
       positionProperty: markerPositionProperty,
       dragBoundsProperty,
-      keyboardDragListenerOptions: {
-        dragDelta: KEYBOARD_DRAG_DELTA / contentScale,
-        shiftDragDelta: KEYBOARD_SHIFT_DRAG_DELTA / contentScale,
-      },
+      dragDelta: KEYBOARD_DRAG_DELTA / contentScale,
+      shiftDragDelta: KEYBOARD_SHIFT_DRAG_DELTA / contentScale,
     });
     marker.addInputListener(markerDragListener);
     const markerKeyListener = new KeyboardListener({
@@ -281,6 +295,7 @@ export class VideoStageNode extends Node {
       video.removeEventListener("loadedmetadata", seek);
       video.removeEventListener("error", sourceErrorListener, true);
       model.clipProperty.unlink(clipListener);
+      model.clipProperty.unlink(resetMarker);
       model.frameIndexProperty.unlink(seek);
       VideoAnalysisColors.videoBackgroundColorProperty.unlink(videoBackgroundListener);
       markingEnabledProperty.dispose();
@@ -297,6 +312,11 @@ export class VideoStageNode extends Node {
       video.removeAttribute("src");
       video.load();
     };
+  }
+
+  /** Restores view-only state: where the keyboard marker sits. */
+  public reset(): void {
+    this.resetMarker();
   }
 
   public override dispose(): void {

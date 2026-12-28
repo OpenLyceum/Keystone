@@ -1,6 +1,6 @@
 {
   "video": {
-    "loadFailed": "This browser could not play the video.",
+    "loadFailed": "The video could not be loaded. Check the internet connection.",
     "frame": "Frame {{frame}}",
     "time": "t = {{time}} s",
     "captureRate": "{{rate}} frames per second",
@@ -36,7 +36,8 @@
     "reverse": "Reverse +x",
     "cycles": "revolutions",
     "period": "T = {{period}} s,  ω = {{omega}} rad/s",
-    "periodHint": "Time whole revolutions for T and ω."
+    "periodHint": "Time whole revolutions for T and ω.",
+    "lengthMeters": "{{length}} m"
   },
   "data": {
     "graph": "Graph",
@@ -96,7 +97,9 @@
     "timeVariable": "t",
     "profileVariable": "x",
     "pointHeader": "Point",
-    "yHeader": "y {{name}} (m)"
+    "yHeader": "y {{name}} (m)",
+    "angleHeader": "θ {{name}} (rad)",
+    "radiusHeader": "r {{name}} (m)"
   },
   "keyboardHelp": {
     "videoTitle": "Video",
@@ -156,7 +159,8 @@
       "fitWindowHelp": "Only points between the two handles count toward the fit. Arrow keys move one frame, Shift moves ten.",
       "fitAll": "Use every marked point in the fit",
       "timerCycles": "Number of revolutions in the timed interval",
-      "useRuler": "Copy the ruler length into {{name}}"
+      "useRuler": "Copy the ruler length into {{name}}",
+      "stepBackward": "Step Backward"
     },
     "responses": {
       "frameSlider": "Frame {{frame}}, t = {{time}} seconds.",

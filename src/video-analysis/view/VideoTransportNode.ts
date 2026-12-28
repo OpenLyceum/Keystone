@@ -69,6 +69,8 @@ export class VideoTransportNode extends Node {
           ...FLAT_PLAY_PAUSE_STEP_BUTTON_OPTIONS.stepBackwardButtonOptions,
           radius: 13,
           listener: () => model.stepFrames(-1),
+          // SceneryStack names both step buttons "Step Forward", through innerContent.
+          innerContent: a11y.stepBackwardStringProperty,
         },
       },
       flowBoxSpacing: VIDEO_SPACING.playback,
@@ -92,11 +94,13 @@ export class VideoTransportNode extends Node {
       },
       accessibleName: a11y.frameSliderStringProperty,
       accessibleHelpText: a11y.frameSliderHelpStringProperty,
-      pdomCreateContextResponseAlert: () =>
+      // The value is the file frame; say the video's own counter number instead, as on screen.
+      pdomCreateAriaValueText: (frameIndex: number) =>
         StringUtils.fillIn(responses.frameSliderStringProperty.value, {
-          frame: formatSignedInteger(model.frameNumberProperty.value),
-          time: formatFixed(model.timeProperty.value, 4),
+          frame: formatSignedInteger(frameIndex - model.clip.zeroFrameIndex),
+          time: formatFixed(model.frameToTime(frameIndex), 4),
         }),
+      pdomDependencies: [responses.frameSliderStringProperty, model.clipProperty],
     });
     const sliderHolder = new Node({ children: [frameSlider] });
 

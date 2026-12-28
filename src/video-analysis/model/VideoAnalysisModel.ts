@@ -29,6 +29,7 @@ import { TimeSpeed } from "scenerystack/scenery-phet";
 import { SLOW_PLAYBACK_FACTOR } from "../VideoAnalysisConstants.js";
 import { differentiate } from "./finiteDifference.js";
 import { type FitKind, type FitParameter, type FitResult, fitData } from "./fits.js";
+import { getMinimumFitMarks } from "./measuredFit.js";
 import { Track } from "./Track.js";
 import type { VideoClip } from "./VideoClip.js";
 
@@ -67,6 +68,15 @@ export type VideoAnalysisModelOptions = {
   /** Offer a revolutions count on the frame timer, with the period and angular speed it gives. */
   readonly timerCycles?: boolean;
 };
+
+/** Spread (SI) below which marks are level apart from rounding, so a sinusoid through them is noise. */
+const CONSTANT_SIGNAL_SPREAD = 1e-9;
+
+/** Fewest decimal places of a copied position, m. */
+const MIN_EXPORT_DECIMALS = 4;
+
+/** Most decimal places of a position, m, however fine the scale. */
+const MAX_POSITION_DECIMALS = 10;
 
 /**
  * Acceleration implied by a fit: 2A of a parabola in x–t or θ–t, or the slope of a line in v–t
@@ -150,7 +160,11 @@ export class VideoAnalysisModel implements TModel {
   public readonly fitEndFrameProperty: NumberProperty;
   /** True when the fit window leaves out part of the clip. */
   public readonly fitWindowRestrictedProperty: TReadOnlyProperty<boolean>;
-  /** Best fit of the plotted quantity against t, per track (index-aligned with `tracks`). */
+  /**
+   * Best fit of the plotted quantity against t, per track (index-aligned with `tracks`). Null with
+   * too few marks for the quantity: a line through velocities needs three, since two always give
+   * a flat one.
+   */
   public readonly fitProperties: readonly TReadOnlyProperty<FitResult | null>[];
   /**
    * Acceleration along the axis implied by each track's fit, with its standard error: 2A for a
@@ -291,10 +305,18 @@ export class VideoAnalysisModel implements TModel {
           ],
           (_version, kind) => {
             const points = this.getFitGraphPoints(track);
+            const values = points.map((p) => p.value);
+            // Differentiating gives one velocity per mark, so the points count the marks.
+            if (
+              points.length < getMinimumFitMarks(kind, this.graphQuantityProperty.value) ||
+              (kind === "sinusoid" && Math.max(...values) - Math.min(...values) < CONSTANT_SIGNAL_SPREAD)
+            ) {
+              return null;
+            }
             return fitData(
               kind,
               points.map((p) => p.abscissa),
-              points.map((p) => p.value),
+              values,
             );
           },
         ),
@@ -434,6 +456,12 @@ export class VideoAnalysisModel implements TModel {
   /** Signed x position (m) of a clip-pixel point, measured along the axis. */
   public pixelToX(pixel: Vector2): number {
     return this.pixelToPosition(pixel).x;
+  }
+
+  /** Decimal places, in metres, that resolve one clip pixel; at least `minimum`. */
+  public getPositionDecimals(minimum: number): number {
+    const decimals = Math.ceil(-Math.log10(this.metersPerPixelProperty.value));
+    return Math.min(Math.max(decimals, minimum), MAX_POSITION_DECIMALS);
   }
 
   /** The track's marked points converted to (t, x, y) samples, in frame order. */
@@ -675,7 +703,8 @@ export class VideoAnalysisModel implements TModel {
   // ── Export ──────────────────────────────────────────────────────────────────
 
   /**
-   * Tab-separated marked data with the same columns as the on-screen table.
+   * Tab-separated marked data: frame, time and x for each track (x and y for a profile), with
+   * enough decimals to resolve a clip pixel.
    */
   public toTabSeparated(headers: {
     frame: string;
@@ -684,6 +713,7 @@ export class VideoAnalysisModel implements TModel {
     x: readonly string[];
     y: readonly string[];
   }): string {
+    const decimals = this.getPositionDecimals(MIN_EXPORT_DECIMALS);
     const byTrack = this.tracks.map((track) => new Map(this.getSamples(track).map((s) => [s.frameIndex, s])));
     const frames = [...new Set(byTrack.flatMap((map) => [...map.keys()]))].sort((a, b) => a - b);
     if (this.isProfileMode) {
@@ -695,7 +725,7 @@ export class VideoAnalysisModel implements TModel {
         String(point + 1),
         ...byTrack.flatMap((map) => {
           const sample = map.get(point);
-          return sample ? [toFixed(sample.x, 4), toFixed(sample.y, 4)] : ["", ""];
+          return sample ? [toFixed(sample.x, decimals), toFixed(sample.y, decimals)] : ["", ""];
         }),
       ]);
       return [header, ...rows].map((row) => row.join("\t")).join("\n");
@@ -706,7 +736,7 @@ export class VideoAnalysisModel implements TModel {
       toFixed(this.frameToTime(frameIndex), 5),
       ...byTrack.map((map) => {
         const sample = map.get(frameIndex);
-        return sample ? toFixed(sample.x, 4) : "";
+        return sample ? toFixed(sample.x, decimals) : "";
       }),
     ]);
     return [header, ...rows].map((row) => row.join("\t")).join("\n");

@@ -44,15 +44,32 @@ export function formatFixed(value: number, decimals: number): string {
 /**
  * A value and its uncertainty, both to the same decimal place: the finer of the value's
  * `significantFigures` and the uncertainty's leading digit, so 1.4421 ± 0.0033 reads
- * "1.442 ± 0.003" rather than "1.44 ± 0.00".
+ * "1.442 ± 0.003" rather than "1.44 ± 0.00". A value smaller than its uncertainty is zero as far
+ * as the data can tell, so the uncertainty alone sets the decimals ("0.000001 ± 0.000004").
  */
 export function formatWithUncertainty(
   value: number,
   uncertainty: number,
   significantFigures = 3,
 ): { readonly value: string; readonly uncertainty: string } {
-  const decimals = Math.max(significantDecimals(value, significantFigures), significantDecimals(uncertainty, 1));
+  const uncertaintyDecimals = significantDecimals(uncertainty, 1);
+  const decimals =
+    Math.abs(value) < uncertainty
+      ? uncertaintyDecimals
+      : Math.max(significantDecimals(value, significantFigures), uncertaintyDecimals);
   return { value: formatFixed(value, decimals), uncertainty: formatFixed(uncertainty, decimals) };
+}
+
+/**
+ * RichText markup as plain text for screen readers: "m/s²" for a superscript two, "μ s" for a
+ * subscript.
+ */
+export function toPlainText(richText: string): string {
+  return richText
+    .replaceAll("<sup>2</sup>", "²")
+    .replaceAll("<sup>3</sup>", "³")
+    .replaceAll("<sub>", " ")
+    .replace(/<[^>]*>/g, "");
 }
 
 /** Up to four decimals with trailing zeros removed ("0.05", "−0.1", "2"); for tick labels. */

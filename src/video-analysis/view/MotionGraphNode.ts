@@ -47,6 +47,12 @@ const MIN_VALUE_SPAN = 0.002;
 
 const TICK_FONT = VIDEO_FONTS.caption;
 
+/** Gap between the plot's left edge and the horizontal axis label, px: half a wide tick label. */
+const AXIS_LABEL_CLEARANCE = 18;
+
+/** Room for the horizontal axis label in the gutter left of that gap, px. */
+const AXIS_LABEL_MAX_WIDTH = 34;
+
 /** Fit-window handle: grab-tab width and height, and the pointer area's half-width, px. */
 const HANDLE_TAB_WIDTH = 10;
 const HANDLE_TAB_HEIGHT = 14;
@@ -256,7 +262,10 @@ export class MotionGraphNode extends Node {
       [model.graphQuantityProperty, strings.timeAxisStringProperty, strings.profileXAxisStringProperty],
       (_quantity, time, profile) => (model.graphUsesTime ? time : profile),
     );
-    const timeAxisLabel = new Text(horizontalAxisStringProperty, { ...tickTextOptions, maxWidth: 60 });
+    const timeAxisLabel = new Text(horizontalAxisStringProperty, {
+      ...tickTextOptions,
+      maxWidth: AXIS_LABEL_MAX_WIDTH,
+    });
     const valueAxisStringProperty = new DerivedProperty(
       [
         model.graphQuantityProperty,
@@ -315,9 +324,10 @@ export class MotionGraphNode extends Node {
       startHandle,
       endHandle,
     ];
-    // Bottom-right, level with the tick labels, so it never sits on a centred tick label.
+    // Left of the first tick label and level with it: a tick can fall anywhere along the plot,
+    // including its right end, but none falls out here.
     const layoutHorizontalLabel = () => {
-      timeAxisLabel.right = viewWidth;
+      timeAxisLabel.right = -AXIS_LABEL_CLEARANCE;
       timeAxisLabel.top = viewHeight + 2;
     };
     timeAxisLabel.boundsProperty.link(layoutHorizontalLabel);

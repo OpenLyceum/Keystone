@@ -1,6 +1,6 @@
 {
   "video": {
-    "loadFailed": "Este navegador no puede reproducir el video.",
+    "loadFailed": "No se pudo cargar el video. Revisa la conexión a internet.",
     "frame": "Cuadro {{frame}}",
     "time": "t = {{time}} s",
     "captureRate": "{{rate}} cuadros por segundo",
@@ -36,7 +36,8 @@
     "reverse": "Invertir +x",
     "cycles": "vueltas",
     "period": "T = {{period}} s,  ω = {{omega}} rad/s",
-    "periodHint": "Cronometra vueltas completas para T y ω."
+    "periodHint": "Cronometra vueltas completas para T y ω.",
+    "lengthMeters": "{{length}} m"
   },
   "data": {
     "graph": "Gráfica",
@@ -96,7 +97,9 @@
     "timeVariable": "t",
     "profileVariable": "x",
     "pointHeader": "Punto",
-    "yHeader": "y {{name}} (m)"
+    "yHeader": "y {{name}} (m)",
+    "angleHeader": "θ {{name}} (rad)",
+    "radiusHeader": "r {{name}} (m)"
   },
   "keyboardHelp": {
     "videoTitle": "Video",
@@ -156,7 +159,8 @@
       "fitWindowHelp": "Solo los puntos entre las dos manijas cuentan para el ajuste. Las flechas mueven un cuadro; Mayús, diez.",
       "fitAll": "Usar todos los puntos marcados en el ajuste",
       "timerCycles": "Número de vueltas en el intervalo cronometrado",
-      "useRuler": "Copiar la longitud de la regla en {{name}}"
+      "useRuler": "Copiar la longitud de la regla en {{name}}",
+      "stepBackward": "Cuadro anterior"
     },
     "responses": {
       "frameSlider": "Cuadro {{frame}}, t = {{time}} segundos.",

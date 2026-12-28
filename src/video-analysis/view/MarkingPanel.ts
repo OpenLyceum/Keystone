@@ -125,18 +125,29 @@ export class MarkingPanel extends VideoAnalysisPanel {
       accessibleName: a11y.undoStringProperty,
       accessibleContextResponse: responses.markUndoneStringProperty,
     });
-    const markingOnProperty = new DerivedProperty([model.activeTrackProperty], (track) => track !== null);
+    // Enabled only while there is something to remove, so neither announces a removal that did not
+    // happen. In profile mode Delete takes the latest point, whatever the frame.
+    const markDependencies = [model.activeTrackProperty, model.frameIndexProperty, model.samplesVersionProperty];
+    const canClearProperty = DerivedProperty.deriveAny(
+      markDependencies,
+      () => (model.activeTrackProperty.value?.count ?? 0) > 0,
+    );
+    const canDeleteProperty = DerivedProperty.deriveAny(markDependencies, () =>
+      model.isProfileMode
+        ? (model.activeTrackProperty.value?.count ?? 0) > 0
+        : (model.activeTrackProperty.value?.getPoint(model.frameIndexProperty.value) ?? null) !== null,
+    );
     const deleteButton = new TextPushButton(strings.deletePointStringProperty, {
       ...buttonOptions,
       listener: () => model.deletePointAtCurrentFrame(),
-      enabledProperty: markingOnProperty,
+      enabledProperty: canDeleteProperty,
       accessibleName: a11y.deletePointStringProperty,
       accessibleContextResponse: responses.pointDeletedStringProperty,
     });
     const clearButton = new TextPushButton(strings.clearStringProperty, {
       ...buttonOptions,
       listener: () => model.clearActiveTrack(),
-      enabledProperty: markingOnProperty,
+      enabledProperty: canClearProperty,
       accessibleName: a11y.clearStringProperty,
       accessibleContextResponse: responses.marksClearedStringProperty,
     });
@@ -173,6 +184,10 @@ export class MarkingPanel extends VideoAnalysisPanel {
     this.disposeEmitter.addListener(() => {
       model.clipProperty.unlink(updateMode);
       hintStringProperty.dispose();
+      deleteButton.dispose();
+      clearButton.dispose();
+      canDeleteProperty.dispose();
+      canClearProperty.dispose();
     });
     this.traversalNodes = [trackRadioGroup, stepRadioGroup, undoButton, deleteButton, clearButton];
   }

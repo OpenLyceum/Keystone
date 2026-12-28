@@ -8,13 +8,14 @@
  * `?showCalculations=false`.
  */
 
-import type { TReadOnlyProperty } from "scenerystack/axon";
+import { DerivedProperty, type TReadOnlyProperty } from "scenerystack/axon";
 import { type Node, RichText, Text, VBox } from "scenerystack/scenery";
 import { AccordionBox } from "scenerystack/sun";
 import { VideoAnalysisStrings } from "../i18n/VideoAnalysisStrings.js";
 import VideoAnalysisColors from "../VideoAnalysisColors.js";
 import { CONTROL_COLUMN_WIDTH, PANEL_CORNER_RADIUS } from "../VideoAnalysisConstants.js";
 import { VIDEO_FONTS, VIDEO_MARGINS, VIDEO_SPACING } from "../VideoAnalysisViewConstants.js";
+import { toPlainText } from "./formatNumber.js";
 
 export type CalculationRow = {
   readonly stringProperty: TReadOnlyProperty<string>;
@@ -38,22 +39,25 @@ export class CalculationsAccordionBox extends AccordionBox {
     const content = new VBox({
       align: "left",
       spacing: VIDEO_SPACING.label,
-      children: rows.map(
-        (row) =>
-          new RichText(row.stringProperty, {
-            font: row.note
-              ? row.emphasized
-                ? VIDEO_FONTS.captionBold
-                : VIDEO_FONTS.caption
-              : row.emphasized
-                ? VIDEO_FONTS.emphasis
-                : VIDEO_FONTS.panel,
-            fill: row.note ? VideoAnalysisColors.hintTextColorProperty : VideoAnalysisColors.textColorProperty,
-            maxWidth: contentWidth,
-            // Rows wrap rather than shrink: a long verdict or note stays readable.
-            lineWrap: contentWidth,
-          }),
-      ),
+      children: rows.map((row) => {
+        const accessibleTextProperty = new DerivedProperty([row.stringProperty], toPlainText);
+        const text = new RichText(row.stringProperty, {
+          font: row.note
+            ? row.emphasized
+              ? VIDEO_FONTS.captionBold
+              : VIDEO_FONTS.caption
+            : row.emphasized
+              ? VIDEO_FONTS.emphasis
+              : VIDEO_FONTS.panel,
+          fill: row.note ? VideoAnalysisColors.hintTextColorProperty : VideoAnalysisColors.textColorProperty,
+          maxWidth: contentWidth,
+          // Rows wrap rather than shrink: a long verdict or note stays readable.
+          lineWrap: contentWidth,
+          accessibleParagraph: accessibleTextProperty,
+        });
+        text.disposeEmitter.addListener(() => accessibleTextProperty.dispose());
+        return text;
+      }),
     });
 
     const titleText = new Text(strings.titleStringProperty, {

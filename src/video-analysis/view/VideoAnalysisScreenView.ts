@@ -49,9 +49,11 @@ export type VideoAnalysisScreenViewOptions = ScreenViewOptions & {
   readonly clipNames?: readonly TReadOnlyProperty<string>[];
   /** Values the student reads off the video and types in ("Your Readings"). */
   readonly readings?: readonly Reading[];
+  /** Colour of each track's marks and curves, index-aligned with model.tracks; replaces the default. */
+  readonly trackColors?: readonly TReadOnlyProperty<Color>[];
 };
 
-/** Track colours, index-aligned with model.tracks. */
+/** Default track colours, index-aligned with model.tracks. */
 const TRACK_COLORS: readonly TReadOnlyProperty<Color>[] = [
   VideoAnalysisColors.trackAColorProperty,
   VideoAnalysisColors.trackBColorProperty,
@@ -59,6 +61,7 @@ const TRACK_COLORS: readonly TReadOnlyProperty<Color>[] = [
 ];
 
 export class VideoAnalysisScreenView extends ScreenView {
+  private readonly stage: VideoStageNode;
   private readonly dataPanel: DataPanel;
   private readonly calculationsBox: CalculationsAccordionBox;
 
@@ -70,19 +73,21 @@ export class VideoAnalysisScreenView extends ScreenView {
       clipNames,
       readings,
       announcePointPlacement,
+      trackColors = TRACK_COLORS,
       ...screenViewOptions
     } = options;
     super(screenViewOptions);
 
-    const stage = new VideoStageNode(model, TRACK_COLORS, announcePointPlacement);
+    const stage = new VideoStageNode(model, trackColors, announcePointPlacement);
+    this.stage = stage;
     stage.left = LAYOUT_MARGIN;
     stage.top = LAYOUT_MARGIN;
 
-    const transport = new VideoTransportNode(model, TRACK_COLORS);
+    const transport = new VideoTransportNode(model, trackColors);
     transport.left = stage.left;
     transport.top = stage.bottom + STAGE_SPACING;
 
-    this.dataPanel = new DataPanel(model, trackNames, TRACK_COLORS, VIDEO_STAGE_WIDTH);
+    this.dataPanel = new DataPanel(model, trackNames, trackColors, VIDEO_STAGE_WIDTH);
     this.dataPanel.left = stage.left;
     this.dataPanel.top = transport.bottom + STAGE_SPACING;
 
@@ -90,7 +95,7 @@ export class VideoAnalysisScreenView extends ScreenView {
     this.dataPanel.visible = !timingOnly;
 
     const clipPanel = model.clips.length > 1 && clipNames ? new ClipVariantPanel(model, clipNames) : null;
-    const markingPanel = timingOnly ? null : new MarkingPanel(model, trackNames, TRACK_COLORS);
+    const markingPanel = timingOnly ? null : new MarkingPanel(model, trackNames, trackColors);
     // Readings sit under the video when there is no data panel there, else in the right column.
     const readingsPanel =
       readings && readings.length > 0
@@ -176,8 +181,9 @@ export class VideoAnalysisScreenView extends ScreenView {
     );
   }
 
-  /** Resets view-only state (graph/table choice, calculation box expansion). */
+  /** Resets view-only state (keyboard marker, graph/table choice, calculation box expansion). */
   public reset(): void {
+    this.stage.reset();
     this.dataPanel.dataViewProperty.reset();
     this.calculationsBox.reset();
   }

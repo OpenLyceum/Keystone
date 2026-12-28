@@ -30,6 +30,24 @@ const END_TICK_HALF_LENGTH = 8;
 /** Gap between a stick and its label, on-screen px. */
 const LABEL_OFFSET = 14;
 
+/** Clips whose scale is at least this long, m, read lengths in metres rather than centimetres. */
+const METRES_FROM_SCALE_LENGTH = 2;
+
+/** A length in the unit that suits the clip's scale: "100.00 m" for a rocket, "20.0 cm" on a bench. */
+function createLengthStringProperty(
+  model: VideoAnalysisModel,
+  lengthProperty: TReadOnlyProperty<number>,
+): TReadOnlyProperty<string> {
+  const tools = VideoAnalysisStrings.getInstance().getTools();
+  return new DerivedProperty(
+    [tools.lengthStringProperty, tools.lengthMetersStringProperty, lengthProperty, model.clipProperty],
+    (centimetres, metres, length, clip) =>
+      clip.calibration.lengthMeters >= METRES_FROM_SCALE_LENGTH
+        ? StringUtils.fillIn(metres, { length: formatFixed(length, 2) })
+        : StringUtils.fillIn(centimetres, { length: formatFixed(length * 100, 1) }),
+  );
+}
+
 /** Creates a label with a dark backdrop so it reads on any frame of video. */
 function createVideoLabel(stringProperty: TReadOnlyProperty<string>, contentScale: number): BackgroundNode {
   const text = new Text(stringProperty, {
@@ -162,6 +180,10 @@ export class AxisOverlayNode extends Node {
     });
     this.disposeEmitter.addListener(() => {
       multilink.dispose();
+      // The handles and labels link to the model and to global strings and colours.
+      for (const node of [originHandle, directionHandle, arrowLabel, axisLine, arrow]) {
+        node.disposeSubtree();
+      }
       tipProperty.dispose();
     });
   }
@@ -174,17 +196,13 @@ export class ScaleOverlayNode extends Node {
 
   public constructor(model: VideoAnalysisModel, contentScale: number, dragBoundsProperty: TReadOnlyProperty<Bounds2>) {
     const a11y = VideoAnalysisStrings.getInstance().getA11yStrings().controls;
-    const tools = VideoAnalysisStrings.getInstance().getTools();
 
     const stick = new Path(null, {
       stroke: VideoAnalysisColors.scaleColorProperty,
       lineWidth: 2.5 / contentScale,
       pickable: false,
     });
-    const labelStringProperty = new DerivedProperty(
-      [tools.lengthStringProperty, model.scaleLengthProperty],
-      (pattern, length) => StringUtils.fillIn(pattern, { length: formatFixed(length * 100, 1) }),
-    );
+    const labelStringProperty = createLengthStringProperty(model, model.scaleLengthProperty);
     const label = createVideoLabel(labelStringProperty, contentScale);
 
     const handleOptions = {
@@ -212,12 +230,15 @@ export class ScaleOverlayNode extends Node {
     });
     this.disposeEmitter.addListener(() => {
       multilink.dispose();
+      for (const node of [startHandle, endHandle, label, stick]) {
+        node.disposeSubtree();
+      }
       labelStringProperty.dispose();
     });
   }
 }
 
-/** A free ruler: drag either end, or the stick itself, to measure a distance in centimetres. */
+/** A free ruler: drag either end, or the stick itself, to measure a distance. */
 export class RulerOverlayNode extends Node {
   public readonly startHandle: VideoHandleNode;
   public readonly endHandle: VideoHandleNode;
@@ -225,7 +246,6 @@ export class RulerOverlayNode extends Node {
 
   public constructor(model: VideoAnalysisModel, contentScale: number, dragBoundsProperty: TReadOnlyProperty<Bounds2>) {
     const a11y = VideoAnalysisStrings.getInstance().getA11yStrings().controls;
-    const tools = VideoAnalysisStrings.getInstance().getTools();
 
     // The visible stick plus a wide, invisible grab area around it for dragging the whole ruler.
     const stick = new Path(null, {
@@ -240,10 +260,7 @@ export class RulerOverlayNode extends Node {
       accessibleName: a11y.rulerBodyStringProperty,
       accessibleHelpText: a11y.rulerHelpStringProperty,
     });
-    const labelStringProperty = new DerivedProperty(
-      [tools.lengthStringProperty, model.rulerLengthProperty],
-      (pattern, length) => StringUtils.fillIn(pattern, { length: formatFixed(length * 100, 1) }),
-    );
+    const labelStringProperty = createLengthStringProperty(model, model.rulerLengthProperty);
     const label = createVideoLabel(labelStringProperty, contentScale);
 
     const handleOptions = {
@@ -334,8 +351,12 @@ export class RulerOverlayNode extends Node {
 
     this.disposeEmitter.addListener(() => {
       multilink.dispose();
+      for (const node of [startHandle, endHandle, label, stick]) {
+        node.disposeSubtree();
+      }
       labelStringProperty.dispose();
       bodyDragListener.dispose();
+      body.dispose();
       midpointProperty.dispose();
     });
   }

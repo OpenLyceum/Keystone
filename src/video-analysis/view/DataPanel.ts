@@ -19,6 +19,7 @@ import { type Color, HBox, Node, RichText, Text, VBox } from "scenerystack/scene
 import { RectangularRadioButtonGroup, TextPushButton } from "scenerystack/sun";
 import { VideoAnalysisStrings } from "../i18n/VideoAnalysisStrings.js";
 import type { FitKind } from "../model/fits.js";
+import { getMinimumFitMarks, measureFit } from "../model/measuredFit.js";
 import type { GraphQuantity, VideoAnalysisModel } from "../model/VideoAnalysisModel.js";
 import {
   FLAT_PANEL_PUSH_BUTTON_OPTIONS,
@@ -26,11 +27,11 @@ import {
   LIGHT_SURFACE_TEXT_FILL,
 } from "../VideoAnalysisButtonOptions.js";
 import VideoAnalysisColors from "../VideoAnalysisColors.js";
-import { FIT_READOUT_LINE_HEIGHT, GRAPH_HEIGHT, MIN_FIT_POINTS, MIN_GRAPH_HEIGHT } from "../VideoAnalysisConstants.js";
+import { FIT_READOUT_LINE_HEIGHT, GRAPH_HEIGHT, MIN_GRAPH_HEIGHT } from "../VideoAnalysisConstants.js";
 import { VideoAnalysisPanel } from "../VideoAnalysisPanel.js";
 import { VIDEO_FONTS, VIDEO_MARGINS, VIDEO_SPACING } from "../VideoAnalysisViewConstants.js";
 import { DataTableNode } from "./DataTableNode.js";
-import { formatFixed, formatSignificant, formatWithUncertainty } from "./formatNumber.js";
+import { formatFixed, formatSignificant, formatWithUncertainty, toPlainText } from "./formatNumber.js";
 import { MotionGraphNode } from "./MotionGraphNode.js";
 
 /** How long the Copy button says "Copied", s. */
@@ -246,21 +247,22 @@ export class DataPanel extends VideoAnalysisPanel {
         () => {
           const name = nameProperty.value;
           const kind = model.fitKindProperty.value;
+          const quantity = model.graphQuantityProperty.value;
           const result = fitProperty?.value ?? null;
           if (result === null) {
             const pattern =
               kind === "sinusoid" ? strings.fitNeedsOscillationStringProperty : strings.fitNeedsPointsStringProperty;
             return StringUtils.fillIn(pattern.value, {
               name,
-              count: MIN_FIT_POINTS[kind],
+              count: getMinimumFitMarks(kind, quantity),
             });
           }
-          const units = parameterUnits(kind, model.graphQuantityProperty.value, unitStrings);
-          const parameters = result.parameters.map((parameter, i) => {
+          const units = parameterUnits(kind, quantity, unitStrings);
+          const parameters = measureFit(result, quantity).map((parameter, i) => {
             const symbol = PARAMETER_SYMBOLS[kind][i] ?? "";
             const unit = units[i] ?? "";
             const value = formatSignificant(parameter.value, 3);
-            if (parameter.uncertainty === 0) {
+            if (parameter.uncertainty === null) {
               return StringUtils.fillIn(strings.parameterExactStringProperty.value, { symbol, value, unit });
             }
             const formatted = formatWithUncertainty(parameter.value, parameter.uncertainty);
@@ -305,14 +307,17 @@ export class DataPanel extends VideoAnalysisPanel {
       align: "left",
       spacing: VIDEO_SPACING.fitReadouts,
       children: [
-        ...fitStringProperties.map(
-          (property, i) =>
-            new RichText(property, {
-              font: VIDEO_FONTS.smallBold,
-              fill: trackColors[i] ?? VideoAnalysisColors.textColorProperty,
-              maxWidth: contentWidth,
-            }),
-        ),
+        ...fitStringProperties.map((property, i) => {
+          const accessibleTextProperty = new DerivedProperty([property], toPlainText);
+          const text = new RichText(property, {
+            font: VIDEO_FONTS.smallBold,
+            fill: trackColors[i] ?? VideoAnalysisColors.textColorProperty,
+            maxWidth: contentWidth,
+            accessibleParagraph: accessibleTextProperty,
+          });
+          text.disposeEmitter.addListener(() => accessibleTextProperty.dispose());
+          return text;
+        }),
       ],
     });
 
@@ -397,6 +402,10 @@ export class DataPanel extends VideoAnalysisPanel {
       model.fitWindowRestrictedProperty.unlink(fitAllVisibility);
       model.graphQuantityProperty.unlink(fitAllVisibility);
       equationStringProperty.dispose();
+      // Before the strings they show, which their accessible text is linked to.
+      for (const readout of [...fitReadouts.children]) {
+        readout.dispose();
+      }
       for (const property of fitStringProperties) {
         property.dispose();
       }
@@ -405,6 +414,7 @@ export class DataPanel extends VideoAnalysisPanel {
       viewRadioGroup,
       quantityRadioGroup,
       fitRadioGroup,
+      fitReadouts,
       copyButton,
       ...graph.fitWindowHandles,
       fitAllButton,

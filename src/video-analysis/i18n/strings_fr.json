@@ -1,6 +1,6 @@
 {
   "video": {
-    "loadFailed": "Ce navigateur ne peut pas lire la vidéo.",
+    "loadFailed": "La vidéo n’a pas pu être chargée. Vérifiez la connexion Internet.",
     "frame": "Image {{frame}}",
     "time": "t = {{time}} s",
     "captureRate": "{{rate}} images par seconde",
@@ -36,7 +36,8 @@
     "reverse": "Inverser +x",
     "cycles": "tours",
     "period": "T = {{period}} s,  ω = {{omega}} rad/s",
-    "periodHint": "Chronométrez des tours complets pour T et ω."
+    "periodHint": "Chronométrez des tours complets pour T et ω.",
+    "lengthMeters": "{{length}} m"
   },
   "data": {
     "graph": "Graphique",
@@ -96,7 +97,9 @@
     "timeVariable": "t",
     "profileVariable": "x",
     "pointHeader": "Point",
-    "yHeader": "y {{name}} (m)"
+    "yHeader": "y {{name}} (m)",
+    "angleHeader": "θ {{name}} (rad)",
+    "radiusHeader": "r {{name}} (m)"
   },
   "keyboardHelp": {
     "videoTitle": "Vidéo",
@@ -156,7 +159,8 @@
       "fitWindowHelp": "Seuls les points entre les deux poignées comptent dans l’ajustement. Les flèches déplacent d’une image, Maj de dix.",
       "fitAll": "Utiliser tous les points pointés dans l’ajustement",
       "timerCycles": "Nombre de tours dans l’intervalle chronométré",
-      "useRuler": "Copier la longueur de la règle dans {{name}}"
+      "useRuler": "Copier la longueur de la règle dans {{name}}",
+      "stepBackward": "Image précédente"
     },
     "responses": {
       "frameSlider": "Image {{frame}}, t = {{time}} secondes.",
