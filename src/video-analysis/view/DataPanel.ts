@@ -31,7 +31,8 @@ import { FIT_READOUT_LINE_HEIGHT, GRAPH_HEIGHT, MIN_GRAPH_HEIGHT } from "../Vide
 import { VideoAnalysisPanel } from "../VideoAnalysisPanel.js";
 import { VIDEO_FONTS, VIDEO_MARGINS, VIDEO_SPACING } from "../VideoAnalysisViewConstants.js";
 import { DataTableNode } from "./DataTableNode.js";
-import { formatFixed, formatSignificant, formatWithUncertainty, toPlainText } from "./formatNumber.js";
+import { formatFixed, formatSignificant, formatWithUncertainty } from "./formatNumber.js";
+import { linkAccessibleParagraph } from "./linkAccessibleParagraph.js";
 import { MotionGraphNode } from "./MotionGraphNode.js";
 
 /** How long the Copy button says "Copied", s. */
@@ -308,14 +309,12 @@ export class DataPanel extends VideoAnalysisPanel {
       spacing: VIDEO_SPACING.fitReadouts,
       children: [
         ...fitStringProperties.map((property, i) => {
-          const accessibleTextProperty = new DerivedProperty([property], toPlainText);
           const text = new RichText(property, {
             font: VIDEO_FONTS.smallBold,
             fill: trackColors[i] ?? VideoAnalysisColors.textColorProperty,
             maxWidth: contentWidth,
-            accessibleParagraph: accessibleTextProperty,
           });
-          text.disposeEmitter.addListener(() => accessibleTextProperty.dispose());
+          linkAccessibleParagraph(text, property);
           return text;
         }),
       ],

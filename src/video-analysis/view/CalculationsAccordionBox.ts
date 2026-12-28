@@ -8,14 +8,14 @@
  * `?showCalculations=false`.
  */
 
-import { DerivedProperty, type TReadOnlyProperty } from "scenerystack/axon";
+import type { TReadOnlyProperty } from "scenerystack/axon";
 import { type Node, RichText, Text, VBox } from "scenerystack/scenery";
 import { AccordionBox } from "scenerystack/sun";
 import { VideoAnalysisStrings } from "../i18n/VideoAnalysisStrings.js";
 import VideoAnalysisColors from "../VideoAnalysisColors.js";
 import { CONTROL_COLUMN_WIDTH, PANEL_CORNER_RADIUS } from "../VideoAnalysisConstants.js";
 import { VIDEO_FONTS, VIDEO_MARGINS, VIDEO_SPACING } from "../VideoAnalysisViewConstants.js";
-import { toPlainText } from "./formatNumber.js";
+import { linkAccessibleParagraph } from "./linkAccessibleParagraph.js";
 
 export type CalculationRow = {
   readonly stringProperty: TReadOnlyProperty<string>;
@@ -40,7 +40,6 @@ export class CalculationsAccordionBox extends AccordionBox {
       align: "left",
       spacing: VIDEO_SPACING.label,
       children: rows.map((row) => {
-        const accessibleTextProperty = new DerivedProperty([row.stringProperty], toPlainText);
         const text = new RichText(row.stringProperty, {
           font: row.note
             ? row.emphasized
@@ -53,9 +52,8 @@ export class CalculationsAccordionBox extends AccordionBox {
           maxWidth: contentWidth,
           // Rows wrap rather than shrink: a long verdict or note stays readable.
           lineWrap: contentWidth,
-          accessibleParagraph: accessibleTextProperty,
         });
-        text.disposeEmitter.addListener(() => accessibleTextProperty.dispose());
+        linkAccessibleParagraph(text, row.stringProperty);
         return text;
       }),
     });

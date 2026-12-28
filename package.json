@@ -1,6 +1,6 @@
 {
   "name": "@openlyceum/keystone",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Shared building blocks for OpenLyceum SceneryStack simulations: TimeModel, disposal helpers and the video-analysis engine.",
   "keywords": [
     "scenerystack",

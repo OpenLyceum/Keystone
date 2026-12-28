@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1 — 2026-12-28
+
+Fixed
+
+- A calculation row or fit readout whose text is empty no longer stops the sim from starting; it has no accessible paragraph until it has text.
+
 ## 0.2.0 — 2026-12-28
 
 Fixed

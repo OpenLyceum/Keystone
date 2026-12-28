@@ -4,7 +4,7 @@
  */
 import { BooleanProperty, StringProperty } from "scenerystack/axon";
 import { Vector2 } from "scenerystack/dot";
-import { type Node, RichText, Text } from "scenerystack/scenery";
+import { Display, Node, RichText, Text } from "scenerystack/scenery";
 import { StepBackwardButton, StepForwardButton } from "scenerystack/scenery-phet";
 import { Slider } from "scenerystack/sun";
 import { describe, expect, it } from "vitest";
@@ -283,6 +283,42 @@ describe("accessible text", () => {
       box.dispose();
       panel.dispose();
     }
+  });
+
+  it("shows a calculation row that starts empty, fills and empties again", () => {
+    const row = new StringProperty("");
+    const other = new StringProperty("v = 1 m/s");
+    const box = new CalculationsAccordionBox(
+      [{ stringProperty: row }, { stringProperty: other }],
+      new BooleanProperty(true),
+    );
+    const root = new Node({ tagName: "div" });
+    const display = new Display(root, { accessibility: true });
+    // Placing the paragraphs happens in updateDisplay, which is where an empty one used to throw.
+    const spoken = () => {
+      display.updateDisplay();
+      return [...(display.pdomRootElement?.querySelectorAll("p") ?? [])]
+        .map((paragraph) => paragraph.textContent)
+        .filter((text) => text !== "");
+    };
+    try {
+      root.addChild(box);
+      for (const expanded of [true, false, true]) {
+        box.expandedProperty.value = expanded;
+        expect(spoken()).toEqual(["v = 1 m/s"]);
+        row.value = "a = 2 m/s<sup>2</sup>";
+        expect(spoken()).toEqual(["a = 2 m/s²", "v = 1 m/s"]);
+        row.value = "a = 3 m/s<sup>2</sup>";
+        expect(spoken()).toEqual(["a = 3 m/s²", "v = 1 m/s"]);
+        row.value = "";
+      }
+      expect(spoken()).toEqual(["v = 1 m/s"]);
+    } finally {
+      root.removeChild(box);
+      box.dispose();
+      display.dispose();
+    }
+    expect(row.hasListeners()).toBe(false);
   });
 });
 
